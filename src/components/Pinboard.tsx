@@ -104,9 +104,9 @@ export function Pinboard({
                 ? "Select a second pin to draw a red marker line"
                 : "Red Marker active: click two pinned cards to connect them"
               : reviewReady
-              ? `${pinnedCards.length} pinned · All key clues connected, review unlocked`
+              ? `${pinnedCards.length} pinned · All key clues form one chain, review unlocked`
               : allRequiredPinned
-              ? `${pinnedCards.length} pinned · Connect every key clue with the Red Marker to unlock review`
+              ? `${pinnedCards.length} pinned · Link all key clues into one chain with the Red Marker to unlock review`
               : `${pinnedCards.length} pinned · Drag cards to organize`}
           </span>
         </div>

@@ -67,8 +67,9 @@ export function hasAllEvidenceForLevel(
   return required.every((id) => discovered.includes(id));
 }
 
-// Review unlocks only when all key clues are pinned and every key clue has at
-// least one Red Marker line on the board.
+// Review unlocks only when all key clues are pinned and they form one
+// unbroken chain of Red Marker lines. Any order is allowed, but no group of
+// key clues may be left separate from the rest.
 export function isReviewReadyForLevel(
   level: LevelNumber,
   discovered: string[],
@@ -76,9 +77,38 @@ export function isReviewReadyForLevel(
 ): boolean {
   if (!hasAllEvidenceForLevel(level, discovered)) return false;
   const required = LEVELS[level].requiredEvidenceIds;
-  return required.every((id) =>
-    connections.some((conn) => conn.from === id || conn.to === id)
-  );
+  if (required.length <= 1) return true;
+
+  const requiredSet = new Set(required);
+  const neighbors = new Map<string, string[]>();
+  required.forEach((id) => neighbors.set(id, []));
+
+  connections.forEach((conn) => {
+    if (
+      !requiredSet.has(conn.from) ||
+      !requiredSet.has(conn.to) ||
+      conn.from === conn.to
+    ) {
+      return;
+    }
+    neighbors.get(conn.from)!.push(conn.to);
+    neighbors.get(conn.to)!.push(conn.from);
+  });
+
+  // Walk the chain from the first key clue. Every key clue must be reached.
+  const visited = new Set<string>([required[0]]);
+  const queue: string[] = [required[0]];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const next of neighbors.get(current) ?? []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+
+  return required.every((id) => visited.has(id));
 }
 
 export function addEvidence(discovered: string[], evidenceId: string): string[] {

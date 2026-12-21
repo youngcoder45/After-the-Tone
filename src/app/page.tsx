@@ -22,6 +22,7 @@ import {
   stopAmbientMusic,
   unlockAmbientMusic,
 } from "@/lib/soundEffects";
+import { GameHome } from "@/components/GameHome";
 import { NewspaperIntro } from "@/components/NewspaperIntro";
 import { Pinboard } from "@/components/Pinboard";
 import { PhoneShell } from "@/components/PhoneShell";
@@ -43,6 +44,7 @@ export default function HomePage() {
   const [toolMode, setToolMode] = useState<ToolMode>("cursor");
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [hydrated, setHydrated] = useState(false);
+  const [screen, setScreen] = useState<"home" | "game">("home");
   const stateRef = useRef(state);
 
   useEffect(() => {
@@ -351,6 +353,20 @@ export default function HomePage() {
     setState(INITIAL_GAME_STATE);
   };
 
+  const handleToggleSound = () => {
+    const nextEnabled = !state.soundEnabled;
+    if (nextEnabled) {
+      startAmbientMusic(true);
+      playTapSound(true);
+    } else {
+      stopAmbientMusic();
+    }
+    persistState({
+      ...state,
+      soundEnabled: nextEnabled,
+    });
+  };
+
   const totalTimePlayed = LEVEL_NUMBERS.reduce(
     (sum, lvl) => sum + state.levels[lvl].elapsedSeconds,
     0
@@ -358,6 +374,15 @@ export default function HomePage() {
   const casesSolved = LEVEL_NUMBERS.filter(
     (lvl) => state.levels[lvl].completed
   ).length;
+  const hasAnyProgress = LEVEL_NUMBERS.some((lvl) => {
+    const prog = state.levels[lvl];
+    return (
+      prog.completed ||
+      prog.elapsedSeconds > 0 ||
+      prog.discoveredEvidence.length > 0 ||
+      prog.pinConnections.length > 0
+    );
+  });
   const requiredFoundCount = levelConfig.requiredEvidenceIds.filter((id) =>
     levelProgress.discoveredEvidence.includes(id)
   ).length;
@@ -417,6 +442,23 @@ export default function HomePage() {
         ))}
       </div>
       <div className="site-shell">
+        {screen === "home" ? (
+          <GameHome
+            soundEnabled={state.soundEnabled}
+            hasAnyProgress={hasAnyProgress}
+            solvedCount={casesSolved}
+            totalLevels={LEVEL_NUMBERS.length}
+            storageAvailable={storageAvailable}
+            onStart={() => {
+              playTapSound(state.soundEnabled);
+              setToolMode("cursor");
+              setScreen("game");
+            }}
+            onToggleSound={handleToggleSound}
+            onResetAll={handleResetAll}
+          />
+        ) : (
+        <>
         <header className="site-header">
           <div className="site-brand">
             <div className="brand-title-row">
@@ -429,6 +471,17 @@ export default function HomePage() {
           </div>
 
           <div className="header-controls">
+            <button
+              type="button"
+              className="sound-toggle-btn"
+              onClick={() => {
+                playTapSound(state.soundEnabled);
+                setToolMode("cursor");
+                setScreen("home");
+              }}
+            >
+              Main Menu
+            </button>
             <nav className="level-switcher" aria-label="Select case level">
               {LEVEL_NUMBERS.map((lvl) => {
                 const cfg = LEVELS[lvl];
@@ -462,19 +515,7 @@ export default function HomePage() {
                   ? "Sound on: ambient music and effects. Click to mute."
                   : "Sound off. Click to enable ambient music and effects."
               }
-              onClick={() => {
-                const nextEnabled = !state.soundEnabled;
-                if (nextEnabled) {
-                  startAmbientMusic(true);
-                  playTapSound(true);
-                } else {
-                  stopAmbientMusic();
-                }
-                persistState({
-                  ...state,
-                  soundEnabled: nextEnabled,
-                });
-              }}
+              onClick={handleToggleSound}
             >
               {state.soundEnabled ? "Sound: On" : "Sound: Off"}
             </button>
@@ -628,7 +669,7 @@ export default function HomePage() {
                   : requiredFoundCount <
                     levelConfig.requiredEvidenceIds.length
                   ? `Pin all key clues with the Highlighter (${requiredFoundCount} / ${levelConfig.requiredEvidenceIds.length}).`
-                  : "Connect every key clue on the board with the Red Marker to unlock review."}
+                  : "Link all key clues into one unbroken chain with the Red Marker to unlock review."}
               </p>
             </div>
             <button
@@ -675,9 +716,11 @@ export default function HomePage() {
             />
           </div>
         )}
+        </>
+        )}
       </div>
 
-      {levelProgress.phase === "phone" && (
+      {screen === "game" && levelProgress.phase === "phone" && (
         <HintWidget
           caseCode={levelConfig.caseCode}
           hints={levelConfig.hints}

@@ -28,6 +28,15 @@
   - Added a "Case closed" stamp on the ending screen.
 - **Highlighter rework (Dec 21, 2026)**: Highlighter now works on every item in every app (message threads, notes, photos, calendar events, emails, map pins, voice memos, files), not only clue-bearing items. `getClueCatalog` in `src/data/levelsData.ts` creates a board card for every item: catalog entries keep their hand-written text, other items get a card from their own content. Review now unlocks only when all required clues are pinned **and** every required clue has at least one Red Marker line on the board (`isReviewReadyForLevel` in `src/lib/gameState.ts`). Invalid non-catalog pin ids are now allowed when loading saved state. Review/submit guards, dock button, command bar button, and pinboard status all use this rule.
 
+## Site Chrome Restyle (Dec 21, 2026)
+- Restyled the outer site chrome to match the warm desk PNG backdrop: header, case tabs, sound button, tool bar, stats, pinboard top bar, story/review cards, choice buttons, and hint dock now use warm dark translucent panels, brass-toned borders, serif titles/values, and softer shapes. The phone screen stays paper-white and unchanged.
+- Removed the Review & Submit buttons from inside the phone (home screen dock and in-app nav bar). The phone nav bar now only has Home.
+- Removed Review & Submit from the top command bar and added a site-level review panel below the desk workspace (`desk-review-bar`). It shows the current unlock status and the Review & Submit button. On mobile it stacks with a full-width button.
+
+## Game Home & Chain Rule (Dec 21, 2026)
+- Added a landing homepage (`src/components/GameHome.tsx`) shown before the game: title, Start/Continue Game, How to Play panel, and Settings panel (sound toggle, reset all progress). `page.tsx` holds a `screen` state (`home` / `game`); the game header has a Main Menu button to return to it.
+- **Chain rule**: `isReviewReadyForLevel` in `src/lib/gameState.ts` now requires all key clues to be connected into one unbroken chain (any order). It builds a graph of connections between key clues and checks that every key clue is reachable from the first one. Two separate pairs no longer unlock review. Pinboard and review bar text updated to explain the chain rule.
+
 ## Checks & Verification
 Verified with `npx tsc --noEmit`, `npm run lint`, and `npm run build` (all passed). Static export was generated in `out/`.
 
