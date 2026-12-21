@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" width="600" height="760" preserveAspectRatio="none">
+  <defs>
+    <filter id="corkTexture" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="4" result="noise"/>
+      <feDiffuseLighting in="noise" lighting-color="#b88d61" surfaceScale="1.6" result="lit">
+        <feDistantLight azimuth="45" elevation="58"/>
+      </feDiffuseLighting>
+      <feBlend in="SourceGraphic" in2="lit" mode="multiply"/>
+    </filter>
+    <radialGradient id="corkVignette" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#c69c6d" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#3b2614" stop-opacity="0.55"/>
+    </radialGradient>
+  </defs>
+  <!-- Dark walnut frame -->
+  <rect width="600" height="760" rx="12" fill="#2d1e14"/>
+  <rect x="6" y="6" width="588" height="748" rx="9" fill="none" stroke="#4a3323" stroke-width="2"/>
+  <!-- Cork surface -->
+  <rect x="18" y="18" width="564" height="724" rx="4" fill="#9c734b" filter="url(#corkTexture)"/>
+  <rect x="18" y="18" width="564" height="724" rx="4" fill="url(#corkVignette)"/>
+  <rect x="18" y="18" width="564" height="724" rx="4" fill="none" stroke="#24170e" stroke-width="3" opacity="0.7"/>
+</svg>

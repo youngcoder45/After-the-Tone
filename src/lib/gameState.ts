@@ -3,37 +3,55 @@ import { LEVELS, LevelNumber } from "@/data/levelsData";
 export type GamePhase = "intro" | "phone" | "review" | "ending";
 export type EndingChoice = "A" | "B" | null;
 
+export interface PinConnection {
+  from: string;
+  to: string;
+}
+
+export interface PinPosition {
+  x: number;
+  y: number;
+}
+
 export interface LevelProgress {
   phase: GamePhase;
   discoveredEvidence: string[];
+  pinConnections: PinConnection[];
+  pinPositions: Record<string, PinPosition>;
   endingChoice: EndingChoice;
   elapsedSeconds: number;
   appsOpenedCount: number;
   hintsUsedCount: number;
   completed: boolean;
+  scratchpad: string;
 }
 
 export interface MultiLevelGameState {
   currentLevel: LevelNumber;
+  soundEnabled: boolean;
   levels: Record<LevelNumber, LevelProgress>;
 }
 
-export const STORAGE_KEY = "after-the-tone-multilevel-v2";
+export const STORAGE_KEY = "after-the-tone-pinboard-v3";
 
 export function createEmptyLevelProgress(): LevelProgress {
   return {
     phase: "intro",
     discoveredEvidence: [],
+    pinConnections: [],
+    pinPositions: {},
     endingChoice: null,
     elapsedSeconds: 0,
     appsOpenedCount: 0,
     hintsUsedCount: 0,
     completed: false,
+    scratchpad: "",
   };
 }
 
 export const INITIAL_GAME_STATE: MultiLevelGameState = {
   currentLevel: 1,
+  soundEnabled: true,
   levels: {
     1: createEmptyLevelProgress(),
     2: createEmptyLevelProgress(),
@@ -100,7 +118,7 @@ export function loadSavedState(): {
           ? rawLvl.phase
           : "intro";
 
-      const allowedIds = LEVELS[lvl].requiredEvidenceIds;
+      const allowedIds = LEVELS[lvl].pinCatalog.map((p) => p.id);
       const validEvidence = Array.isArray(rawLvl.discoveredEvidence)
         ? Array.from(
             new Set(
@@ -111,6 +129,22 @@ export function loadSavedState(): {
           )
         : [];
 
+      const validConnections = Array.isArray(rawLvl.pinConnections)
+        ? rawLvl.pinConnections.filter(
+            (c): c is PinConnection =>
+              typeof c?.from === "string" &&
+              typeof c?.to === "string" &&
+              allowedIds.includes(c.from) &&
+              allowedIds.includes(c.to) &&
+              c.from !== c.to
+          )
+        : [];
+
+      const validPositions: Record<string, PinPosition> =
+        rawLvl.pinPositions && typeof rawLvl.pinPositions === "object"
+          ? rawLvl.pinPositions
+          : {};
+
       const validChoice: EndingChoice =
         rawLvl.endingChoice === "A" || rawLvl.endingChoice === "B"
           ? rawLvl.endingChoice
@@ -119,6 +153,8 @@ export function loadSavedState(): {
       return {
         phase: validPhase,
         discoveredEvidence: validEvidence,
+        pinConnections: validConnections,
+        pinPositions: validPositions,
         endingChoice: validChoice,
         elapsedSeconds:
           typeof rawLvl.elapsedSeconds === "number" &&
@@ -136,12 +172,16 @@ export function loadSavedState(): {
             ? rawLvl.hintsUsedCount
             : 0,
         completed: Boolean(rawLvl.completed),
+        scratchpad:
+          typeof rawLvl.scratchpad === "string" ? rawLvl.scratchpad : "",
       };
     };
 
     return {
       state: {
         currentLevel,
+        soundEnabled:
+          typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true,
         levels: {
           1: sanitizeLevel(1),
           2: sanitizeLevel(2),

@@ -1,30 +1,34 @@
 import React, { useState } from "react";
-import { MailEntry } from "@/data/levelsData";
+import { MailEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 
 interface MailAppProps {
   emails: MailEntry[];
+  toolMode: ToolMode;
+  discoveredEvidence: string[];
   onRecordEvidence: (evidenceId: string) => void;
   onBackHome: () => void;
 }
 
 export function MailApp({
   emails,
+  toolMode,
+  discoveredEvidence,
   onRecordEvidence,
   onBackHome,
 }: MailAppProps) {
   const [selectedMail, setSelectedMail] = useState<MailEntry | null>(null);
 
-  const handleOpenMail = (mail: MailEntry) => {
-    setSelectedMail(mail);
-    if (mail.evidenceId) {
-      onRecordEvidence(mail.evidenceId);
-    }
-  };
-
   if (selectedMail) {
+    const isHighlighted = Boolean(
+      selectedMail.evidenceId &&
+        discoveredEvidence.includes(selectedMail.evidenceId)
+    );
+    const canHighlight =
+      toolMode === "highlighter" && Boolean(selectedMail.evidenceId);
+
     return (
-      <>
+      <div className="app-view-enter">
         <div className="app-header">
           <button
             type="button"
@@ -34,14 +38,28 @@ export function MailApp({
             <BackArrowIcon />
             Inbox
           </button>
-          <h1 className="app-title">Mail</h1>
+          <h1 className="app-title">Message</h1>
         </div>
         <div className="screen-body">
-          <article className="note-detail">
-            <h2 className="note-detail-title">{selectedMail.subject}</h2>
-            <p className="note-detail-date">
-              From: {selectedMail.from} · {selectedMail.time}
-            </p>
+          <article
+            className={`mail-reader-card${
+              canHighlight ? " highlight-target" : ""
+            }${isHighlighted ? " is-highlighted" : ""}`}
+            onClick={() => {
+              if (canHighlight && selectedMail.evidenceId) {
+                onRecordEvidence(selectedMail.evidenceId);
+              }
+            }}
+          >
+            <h2 className="mail-reader-subject">{selectedMail.subject}</h2>
+            <div className="mail-reader-meta">
+              <div>
+                <span className="mail-meta-label">From:</span> {selectedMail.from}
+              </div>
+              <div>
+                <span className="mail-meta-label">Received:</span> {selectedMail.time}
+              </div>
+            </div>
             <div className="note-detail-body">
               {selectedMail.body.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
@@ -49,27 +67,28 @@ export function MailApp({
             </div>
           </article>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="app-view-enter">
       <div className="app-header">
         <button type="button" className="app-back-btn" onClick={onBackHome}>
           <BackArrowIcon />
           Home
         </button>
-        <h1 className="app-title">Mail</h1>
+        <h1 className="app-title">Inbox</h1>
       </div>
       <div className="screen-body">
-        <div className="list-stack">
+        <p className="notes-folder-meta">{emails.length} Messages</p>
+        <div className="ios-list-group">
           {emails.map((mail) => (
             <button
               key={mail.id}
               type="button"
-              className="list-card-btn"
-              onClick={() => handleOpenMail(mail)}
+              className="ios-note-row"
+              onClick={() => setSelectedMail(mail)}
             >
               <div className="list-card-top">
                 <span className="list-card-title">{mail.from}</span>
@@ -81,6 +100,6 @@ export function MailApp({
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -2,50 +2,6 @@ import React from "react";
 import { LevelConfig, LevelNumber } from "@/data/levelsData";
 import { formatDuration } from "@/lib/gameState";
 
-interface IntroScreenProps {
-  levelConfig: LevelConfig;
-  hasSavedProgress: boolean;
-  storageAvailable: boolean;
-  onStart: () => void;
-  onResume?: () => void;
-}
-
-export function IntroScreen({
-  levelConfig,
-  hasSavedProgress,
-  storageAvailable,
-  onStart,
-  onResume,
-}: IntroScreenProps) {
-  return (
-    <main className="story-card">
-      <p className="story-kicker">{levelConfig.introKicker}</p>
-      <h2 className="story-title">{levelConfig.title}</h2>
-      <div className="story-prose">
-        {levelConfig.introParagraphs.map((paragraph, idx) => (
-          <p key={idx}>{paragraph}</p>
-        ))}
-      </div>
-      {!storageAvailable && (
-        <p className="story-note">
-          Browser storage is unavailable in this session. Refreshing the page
-          will restart the case.
-        </p>
-      )}
-      <div className="story-actions">
-        <button type="button" className="btn-primary" onClick={onStart}>
-          {hasSavedProgress ? "Start case fresh" : "Pick up the phone"}
-        </button>
-        {hasSavedProgress && onResume && (
-          <button type="button" className="btn-secondary" onClick={onResume}>
-            Resume case
-          </button>
-        )}
-      </div>
-    </main>
-  );
-}
-
 interface ReviewScreenProps {
   levelConfig: LevelConfig;
   onBackToPhone: () => void;

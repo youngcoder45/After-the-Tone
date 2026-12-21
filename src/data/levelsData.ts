@@ -12,6 +12,29 @@ export type AppId =
 
 export type LevelNumber = 1 | 2 | 3;
 
+export type ToolMode = "cursor" | "highlighter" | "marker";
+
+export interface NewspaperArticle {
+  paperName: string;
+  dateLine: string;
+  headline: string;
+  subheadline: string;
+  byline: string;
+  columns: string[];
+  policeNote: string;
+}
+
+export interface PinCardTemplate {
+  id: string;
+  title: string;
+  source: string;
+  snippet: string;
+  kind: "index" | "sticky" | "polaroid" | "clipping";
+  defaultX: number; // percentage 10-70
+  defaultY: number; // percentage 10-75
+  isRequired: boolean;
+}
+
 export interface MessageEntry {
   id: string;
   sender: string;
@@ -62,6 +85,7 @@ export interface CalendarEvent {
   title: string;
   location: string;
   note: string;
+  evidenceId?: string;
 }
 
 export interface PlaylistTrack {
@@ -134,9 +158,9 @@ export interface LevelConfig {
   statusTime: string;
   statusDate: string;
   carrierText: string;
-  introKicker: string;
-  introParagraphs: string[];
+  newspaper: NewspaperArticle;
   apps: Exclude<AppId, "home">[];
+  pinCatalog: PinCardTemplate[];
   requiredEvidenceIds: string[];
   hints: string[];
   messages: MessageThread[];
@@ -182,17 +206,73 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "21:42",
     statusDate: "Thursday, Oct 17",
     carrierText: "No Service",
-    introKicker: "Case 01 · Commuter Line",
-    introParagraphs: [
-      "It is late evening on a nearly empty commuter train. On the seat across from you sits an unlocked phone with a muted blue case.",
-      "The screen wakes to a missed message. Its owner, photographer Mira Sen, appears to have left the phone behind on purpose. Explore her apps to understand why she disappeared from contact before deciding how to answer the person looking for her.",
-    ],
+    newspaper: {
+      paperName: "THE EVENING CHRONICLE",
+      dateLine: "VOL. XCIV · NO. 281 · THURSDAY NIGHT EDITION",
+      headline:
+        "ORION CINEMA SET FOR FRIDAY DEMOLITION; PHOTOGRAPHER UNREACHABLE",
+      subheadline:
+        "Unlocked mobile phone recovered from 21:14 commuter train carriage",
+      byline: "By Staff Metro Desk",
+      columns: [
+        "City contractors posted a final demolition notice outside the historic Orion Community Cinema earlier today, clearing the site for Friday morning. Independent photographer Mira Sen had been documenting the building's interior archive ahead of the closure.",
+        "At 21:35, transit staff recovered an unlocked smartphone left on an empty carriage seat of the 21:14 local train. With friends unable to reach Ms. Sen by phone, police have logged the device for immediate inspection.",
+      ],
+      policeNote:
+        "ASSIGNMENT: Analyze Mira Sen's recovered phone. Switch to the Highlighter tool to mark key evidence and pin it to your board, connect related clues with the Red Marker, then submit your review.",
+    },
     apps: ["messages", "notes", "photos", "calendar", "music"],
+    pinCatalog: [
+      {
+        id: "l1-messages",
+        title: "Aarav Thread",
+        source: "Messages",
+        snippet:
+          "Demolition Friday. Mira went to the Orion projection room for the blue box and asked Aarav not to tell anyone.",
+        kind: "index",
+        defaultX: 10,
+        defaultY: 12,
+        isRequired: true,
+      },
+      {
+        id: "l1-notes",
+        title: "If the room is open",
+        source: "Notes",
+        snippet:
+          "Leave the phone on the train and meet Leela at the café. Don't send the negatives until I know who entered.",
+        kind: "sticky",
+        defaultX: 52,
+        defaultY: 18,
+        isRequired: true,
+      },
+      {
+        id: "l1-photos",
+        title: "Negatives — Projection Room",
+        source: "Photos",
+        snippet:
+          "Blue archival box stored on the upper shelf by the spare projector.",
+        kind: "polaroid",
+        defaultX: 24,
+        defaultY: 54,
+        isRequired: true,
+      },
+      {
+        id: "l1-calendar",
+        title: "Orion 21:00 Slot",
+        source: "Calendar",
+        snippet:
+          "21:00 - 21:45: Retrieve archival box before Friday demolition crew arrives.",
+        kind: "clipping",
+        defaultX: 58,
+        defaultY: 60,
+        isRequired: false,
+      },
+    ],
     requiredEvidenceIds: ["l1-messages", "l1-notes", "l1-photos"],
     hints: [
-      "Start with Messages and open the unread conversation from Aarav to see where Mira was headed tonight.",
-      "Check Notes carefully. One entry explains what Mira planned to do if the projection room had already been opened.",
-      "Open Photos to inspect the image of the blue archival box labeled for the projection room.",
+      "Select the Highlighter tool in the top bar, then open Messages -> Aarav and click the conversation to pin it.",
+      "With the Highlighter active, open Notes -> 'If the room is open' and click the note to pin Mira's fallback plan.",
+      "Open Photos -> 'Negatives — Projection Room' and click the photo with the Highlighter tool to pin it to your board.",
     ],
     messages: [
       {
@@ -288,6 +368,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         title: "Orion Cinema, Projection Room",
         location: "Orion Community Cinema, Market Lane",
         note: "Retrieve archival box before Friday demolition crew arrives. Meet Aarav after 21:00.",
+        evidenceId: "l1-calendar",
       },
     ],
     music: {
@@ -350,18 +431,84 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "22:18",
     statusDate: "Friday, Nov 08",
     carrierText: "HarborNet",
-    introKicker: "Case 02 · South Harbor",
-    introParagraphs: [
-      "A damp wind sweeps across the South Harbor pier after the 22:05 ferry pulls away. On a wooden bench near the slipway, a ruggedized phone buzzes once and goes quiet.",
-      "It belongs to Dr. Aris Thorne, a marine archivist investigating estuary sediment records. Two more apps are available on this device—Mail and Maps. Piece together where Aris went and why someone used his access badge before deciding who to contact.",
-    ],
+    newspaper: {
+      paperName: "SOUTH HARBOR GAZETTE",
+      dateLine: "VOL. XLII · NO. 109 · LATE WATERFRONT EDITION",
+      headline:
+        "DRYDOCK 3 BREACH REPORTED; MARINE ARCHIVIST'S PHONE FOUND ON PIER",
+      subheadline:
+        "Port Security logs badge swipe at 20:40; Dr. Aris Thorne missing since last ferry",
+      byline: "By Waterfront Bureau",
+      columns: [
+        "Harbor patrol officers discovered a ruggedized smartphone on a bench near Pier 7 shortly after the 22:05 North Spit ferry departed. The device belongs to Dr. Aris Thorne, a marine archivist leading an independent estuary sediment study.",
+        "Port Dispatch flagged an anomalous security swipe from Dr. Thorne's badge at Drydock 3 earlier in the evening, prompting an urgent chain-of-custody inquiry. Investigators have turned the phone over to you.",
+      ],
+      policeNote:
+        "ASSIGNMENT: Inspect all 7 apps on Dr. Thorne's phone. Use the Highlighter tool to pin the 4 key pieces of evidence to your board before deciding how to respond.",
+    },
     apps: ["messages", "notes", "photos", "calendar", "music", "mail", "maps"],
+    pinCatalog: [
+      {
+        id: "l2-messages",
+        title: "Port Dispatch Alert",
+        source: "Messages",
+        snippet:
+          "Badge #AT-204 swiped at Drydock 3 at 20:40, but Aris replied he was at Pier 7.",
+        kind: "index",
+        defaultX: 8,
+        defaultY: 12,
+        isRequired: true,
+      },
+      {
+        id: "l2-mail",
+        title: "Halstead Inspection Order",
+        source: "Mail",
+        snippet:
+          "Inspection moved to 06:00. All sediment logs ordered sealed; no external lab release.",
+        kind: "clipping",
+        defaultX: 52,
+        defaultY: 14,
+        isRequired: true,
+      },
+      {
+        id: "l2-photos",
+        title: "Cargo Seal #409",
+        source: "Photos",
+        snippet:
+          "Cut steel security seal photographed at Drydock 3 at 20:52.",
+        kind: "polaroid",
+        defaultX: 14,
+        defaultY: 52,
+        isRequired: true,
+      },
+      {
+        id: "l2-notes",
+        title: "Locker 14B Plan",
+        source: "Notes",
+        snippet:
+          "Moved sediment logs to Pier 7 boathouse safe (Slip 4). Left phone to stop Wi-Fi tracking.",
+        kind: "sticky",
+        defaultX: 54,
+        defaultY: 56,
+        isRequired: true,
+      },
+      {
+        id: "l2-maps",
+        title: "Pier 7 Slip 4 Pin",
+        source: "Maps",
+        snippet: "Elena's boat moored at Slip 4 behind Pier 7 boathouse.",
+        kind: "index",
+        defaultX: 32,
+        defaultY: 34,
+        isRequired: false,
+      },
+    ],
     requiredEvidenceIds: ["l2-messages", "l2-notes", "l2-mail", "l2-photos"],
     hints: [
-      "In Messages, check the Port Dispatch alert—compare the gate location with where Aris actually was.",
-      "Open Mail to read the message from Director Halstead about the 06:00 inspection.",
-      "In Notes, read 'Locker 14B' to see where Aris moved the estuary samples.",
-      "In Photos, inspect the close-up of the cargo seal tag from Drydock 3.",
+      "Use the Highlighter on Messages -> Port Dispatch to pin the cloned badge alert.",
+      "Open Mail -> Director Halstead and highlight his 06:00 inspection email.",
+      "Open Notes -> 'Locker 14B' and highlight it to pin where Aris hid the samples.",
+      "Open Photos -> 'Cargo Seal #409 — Drydock 3' and highlight the cut seal photo.",
     ],
     messages: [
       {
@@ -555,6 +702,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         coordinates: "51.4982° N, 0.0124° E",
         category: "Safe Drop",
         note: "Elena's boat moored at Slip 4. Estuary sample logs stored in boathouse safe.",
+        evidenceId: "l2-maps",
       },
       {
         id: "l2-pin-drydock",
@@ -616,11 +764,21 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "23:04",
     statusDate: "Tuesday, Dec 03",
     carrierText: "Metro 1x",
-    introKicker: "Case 03 · Blackwood Transit",
-    introParagraphs: [
-      "A localized power fault has darkened Blackwood Station. Inside Booth B, an auxiliary press desk still hums on backup battery—and sitting beside the microphone is Sora Takahashi's unlocked phone.",
-      "This device includes two new tools: Voice Memos and Files. Sora's midnight radio broadcast is less than an hour away, and her producer is waiting for a decision. Uncover what happened at Track 4 before choosing how the story goes to air.",
-    ],
+    newspaper: {
+      paperName: "THE METRO TRIBUNE",
+      dateLine: "VOL. CXII · NO. 338 · SPECIAL TRANSIT DISPATCH",
+      headline:
+        "BLACKWOOD RELAY OUTAGE HALTS LINE 2; REPORTER'S PHONE FOUND IN BOOTH B",
+      subheadline:
+        "Midnight broadcast deadline looms as station security clears North Concourse",
+      byline: "By City Desk",
+      columns: [
+        "An unscheduled power drop darkened Blackwood Station at 22:45 tonight, forcing emergency lighting across the mezzanine. Station attendants inspecting Press Booth B found journalist Sora Takahashi's unlocked phone still powered beside her microphone.",
+        "Ms. Takahashi was preparing a midnight investigative broadcast for Civic Radio 91.4. With her producer awaiting final instructions, authorities have asked you to examine the device.",
+      ],
+      policeNote:
+        "ASSIGNMENT: Explore all 9 apps—including Voice Memos and Files. Use the Highlighter to pin all 5 key clues to your board, connect them with the Red Marker, and decide how the midnight broadcast proceeds.",
+    },
     apps: [
       "messages",
       "notes",
@@ -632,6 +790,63 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       "voicememos",
       "files",
     ],
+    pinCatalog: [
+      {
+        id: "l3-messages",
+        title: "Source 7 Warning",
+        source: "Messages",
+        snippet:
+          "Track 4 relay power cut. Source 7 won't go on record until Thursday's shift transfer.",
+        kind: "index",
+        defaultX: 8,
+        defaultY: 10,
+        isRequired: true,
+      },
+      {
+        id: "l3-voicememos",
+        title: "Booth B Memo 22:48",
+        source: "Voice Memos",
+        snippet:
+          "Maintenance vest clearing cameras. Drive moved to Locker 09; legal hold stands.",
+        kind: "clipping",
+        defaultX: 52,
+        defaultY: 12,
+        isRequired: true,
+      },
+      {
+        id: "l3-files",
+        title: "Line 2 Audit PDF",
+        source: "Files",
+        snippet:
+          "Three September emergency brake bypasses authorized with zero public safety disclosure.",
+        kind: "index",
+        defaultX: 10,
+        defaultY: 44,
+        isRequired: true,
+      },
+      {
+        id: "l3-mail",
+        title: "Legal Hold Notice",
+        source: "Mail",
+        snippet:
+          "Airing logs without a second corroborating source will trigger an immediate injunction.",
+        kind: "clipping",
+        defaultX: 52,
+        defaultY: 44,
+        isRequired: true,
+      },
+      {
+        id: "l3-notes",
+        title: "Locker 09: Code 4819",
+        source: "Notes",
+        snippet:
+          "Drive in North Concourse Locker 09 (4819). Tell Kenji to pull midnight slot until Thursday.",
+        kind: "sticky",
+        defaultX: 28,
+        defaultY: 70,
+        isRequired: true,
+      },
+    ],
     requiredEvidenceIds: [
       "l3-messages",
       "l3-voicememos",
@@ -640,11 +855,11 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       "l3-notes",
     ],
     hints: [
-      "In Messages, read the thread from Source 7 about the power cut on Track 4.",
-      "Open Voice Memos and read the transcript of 'Booth B — 22:48'.",
-      "Check Files for 'blackwood_audit_summary.pdf' to see what the brake bypass logs reveal.",
-      "In Mail, read the Legal Desk warning about publishing without a second corroborating source.",
-      "In Notes, open 'Backup drop' to find the Locker 09 code and Sora's contingency instruction.",
+      "With the Highlighter tool, open Messages -> Source 7 and highlight the thread.",
+      "Open Voice Memos -> 'Booth B — 22:48' and highlight the recording.",
+      "Open Files -> 'blackwood_audit_summary.pdf' and highlight the document.",
+      "Open Mail -> Legal Desk and highlight the hold notice email.",
+      "Open Notes -> 'Backup drop' and highlight the Locker 09 code and contingency plan.",
     ],
     messages: [
       {
@@ -739,9 +954,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         id: "l3-note-coffee",
         title: "Night desk",
         updatedAt: "Monday, 23:40",
-        body: [
-          "Thermos + extra XLR cable in Booth B drawer.",
-        ],
+        body: ["Thermos + extra XLR cable in Booth B drawer."],
       },
     ],
     photos: [

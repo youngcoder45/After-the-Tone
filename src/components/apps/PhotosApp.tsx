@@ -1,58 +1,77 @@
 import React, { useState } from "react";
-import { PhotoEntry } from "@/data/levelsData";
+import { PhotoEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon, PhotoIllustration } from "@/components/Icons";
 
 interface PhotosAppProps {
   photos: PhotoEntry[];
+  toolMode: ToolMode;
+  discoveredEvidence: string[];
   onRecordEvidence: (evidenceId: string) => void;
   onBackHome: () => void;
 }
 
 export function PhotosApp({
   photos,
+  toolMode,
+  discoveredEvidence,
   onRecordEvidence,
   onBackHome,
 }: PhotosAppProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoEntry | null>(null);
 
-  const handleOpenPhoto = (photo: PhotoEntry) => {
-    setSelectedPhoto(photo);
-    if (photo.evidenceId) {
-      onRecordEvidence(photo.evidenceId);
-    }
-  };
-
   if (selectedPhoto) {
+    const isHighlighted = Boolean(
+      selectedPhoto.evidenceId &&
+        discoveredEvidence.includes(selectedPhoto.evidenceId)
+    );
+    const canHighlight =
+      toolMode === "highlighter" && Boolean(selectedPhoto.evidenceId);
+
     return (
-      <>
-        <div className="app-header">
+      <div className="app-view-enter">
+        <div className="app-header photos-dark-header">
           <button
             type="button"
-            className="app-back-btn"
+            className="app-back-btn photos-dark-back"
             onClick={() => setSelectedPhoto(null)}
           >
             <BackArrowIcon />
-            Photos
+            Library
           </button>
-          <h1 className="app-title">{selectedPhoto.title}</h1>
+          <h1 className="app-title photos-dark-title">
+            {selectedPhoto.takenAt}
+          </h1>
         </div>
-        <div className="screen-body">
-          <div className="photo-detail-card">
-            <div className="photo-detail-svg">
-              <PhotoIllustration photo={selectedPhoto} />
+        <div className="screen-body photos-dark-body">
+          <div
+            className={`photo-viewer-frame${
+              canHighlight ? " highlight-target" : ""
+            }${isHighlighted ? " is-highlighted-dark" : ""}`}
+            onClick={() => {
+              if (canHighlight && selectedPhoto.evidenceId) {
+                onRecordEvidence(selectedPhoto.evidenceId);
+              }
+            }}
+          >
+            <PhotoIllustration photo={selectedPhoto} />
+          </div>
+          <div className="photo-exif-bar">
+            <h2 className="photo-exif-title">{selectedPhoto.title}</h2>
+            <p className="photo-exif-caption">{selectedPhoto.caption}</p>
+            <div className="photo-exif-specs">
+              <span>28mm</span>
+              <span>f/2.0</span>
+              <span>ISO 800</span>
+              <span>4032 × 3024</span>
             </div>
-            <h2 className="photo-detail-title">{selectedPhoto.title}</h2>
-            <p className="photo-detail-caption">
-              {selectedPhoto.takenAt}. {selectedPhoto.caption}
-            </p>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="app-view-enter">
       <div className="app-header">
         <button type="button" className="app-back-btn" onClick={onBackHome}>
           <BackArrowIcon />
@@ -61,22 +80,27 @@ export function PhotosApp({
         <h1 className="app-title">Photos</h1>
       </div>
       <div className="screen-body">
+        <div className="photos-subbar">
+          <span>Recents</span>
+          <span>{photos.length} Items</span>
+        </div>
         <div className="photo-grid">
           {photos.map((photo) => (
             <button
               key={photo.id}
               type="button"
               className="photo-thumb-btn"
-              onClick={() => handleOpenPhoto(photo)}
+              onClick={() => setSelectedPhoto(photo)}
             >
               <div className="photo-thumb-frame">
                 <PhotoIllustration photo={photo} />
               </div>
               <span className="photo-thumb-title">{photo.title}</span>
+              <span className="photo-thumb-date">{photo.takenAt}</span>
             </button>
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }

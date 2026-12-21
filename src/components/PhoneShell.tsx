@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { APP_META, AppId, LevelConfig } from "@/data/levelsData";
+import { APP_META, AppId, LevelConfig, ToolMode } from "@/data/levelsData";
 import {
   BatteryIcon,
   SignalIcon,
@@ -17,38 +17,50 @@ import { FilesApp } from "@/components/apps/FilesApp";
 
 interface PhoneShellProps {
   levelConfig: LevelConfig;
+  toolMode: ToolMode;
+  discoveredEvidence: string[];
   allEvidenceFound: boolean;
   onAppOpened: () => void;
+  onTapSound: () => void;
   onRecordEvidence: (evidenceId: string) => void;
   onProceedToReview: () => void;
 }
 
 export function PhoneShell({
   levelConfig,
+  toolMode,
+  discoveredEvidence,
   allEvidenceFound,
   onAppOpened,
+  onTapSound,
   onRecordEvidence,
   onProceedToReview,
 }: PhoneShellProps) {
   const [activeApp, setActiveApp] = useState<AppId>("home");
 
   const handleOpenApp = (appId: Exclude<AppId, "home">) => {
+    onTapSound();
     setActiveApp(appId);
     onAppOpened();
   };
 
+  const handleGoHome = () => {
+    onTapSound();
+    setActiveApp("home");
+  };
+
+  const isHighlightMode = toolMode === "highlighter";
+
   return (
     <section
-      className="phone-device"
+      className={`phone-device${isHighlightMode ? " highlighter-cursor" : ""}`}
       aria-label={`${levelConfig.owner}'s phone`}
     >
-      {/* Side hardware buttons */}
       <span className="hw-btn hw-vol-up" aria-hidden="true" />
       <span className="hw-btn hw-vol-down" aria-hidden="true" />
       <span className="hw-btn hw-power" aria-hidden="true" />
 
       <div className="phone-screen">
-        {/* Realistic status bar with camera pill */}
         <header className="status-bar" aria-label="Phone status bar">
           <span className="status-time">{levelConfig.statusTime}</span>
           <span className="dynamic-pill" aria-hidden="true">
@@ -60,6 +72,12 @@ export function PhoneShell({
             <BatteryIcon />
           </div>
         </header>
+
+        {isHighlightMode && activeApp !== "home" && (
+          <div className="highlighter-mode-strip" role="status">
+            Highlighter active: click suspicious text or photos to pin to board
+          </div>
+        )}
 
         {activeApp === "home" && (
           <div
@@ -108,11 +126,14 @@ export function PhoneShell({
                 type="button"
                 className={`dock-review-btn${allEvidenceFound ? " ready" : ""}`}
                 disabled={!allEvidenceFound}
-                onClick={onProceedToReview}
+                onClick={() => {
+                  onTapSound();
+                  onProceedToReview();
+                }}
               >
                 {allEvidenceFound
-                  ? "Review what you found"
-                  : "Explore apps to continue"}
+                  ? "Review & Submit Case"
+                  : "Highlight key clues to unlock review"}
               </button>
             </div>
           </div>
@@ -121,31 +142,40 @@ export function PhoneShell({
         {activeApp === "messages" && (
           <MessagesApp
             threads={levelConfig.messages}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "notes" && (
           <NotesApp
             notes={levelConfig.notes}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "photos" && (
           <PhotosApp
             photos={levelConfig.photos}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "calendar" && (
           <CalendarApp
             events={levelConfig.calendar}
-            onBackHome={() => setActiveApp("home")}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={handleGoHome}
           />
         )}
 
@@ -154,38 +184,47 @@ export function PhoneShell({
             playlistTitle={levelConfig.music.title}
             playlistSubtitle={levelConfig.music.subtitle}
             tracks={levelConfig.music.tracks}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "mail" && levelConfig.mail && (
           <MailApp
             emails={levelConfig.mail}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "maps" && levelConfig.maps && (
           <MapsApp
             pins={levelConfig.maps}
-            onBackHome={() => setActiveApp("home")}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "voicememos" && levelConfig.voicememos && (
           <VoiceMemosApp
             memos={levelConfig.voicememos}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
         {activeApp === "files" && levelConfig.files && (
           <FilesApp
             files={levelConfig.files}
+            toolMode={toolMode}
+            discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
-            onBackHome={() => setActiveApp("home")}
+            onBackHome={handleGoHome}
           />
         )}
 
@@ -194,7 +233,7 @@ export function PhoneShell({
             <button
               type="button"
               className="nav-home-btn"
-              onClick={() => setActiveApp("home")}
+              onClick={handleGoHome}
             >
               Home
             </button>
@@ -202,9 +241,12 @@ export function PhoneShell({
               type="button"
               className="nav-review-btn"
               disabled={!allEvidenceFound}
-              onClick={onProceedToReview}
+              onClick={() => {
+                onTapSound();
+                onProceedToReview();
+              }}
             >
-              Review findings
+              Review & Submit
             </button>
           </nav>
         )}
