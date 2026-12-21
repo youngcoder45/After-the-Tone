@@ -1,4 +1,9 @@
-import { LEVELS, LevelNumber, getClueCatalog } from "@/data/levelsData";
+import {
+  LEVELS,
+  LEVEL_NUMBERS,
+  LevelNumber,
+  getClueCatalog,
+} from "@/data/levelsData";
 
 export type GamePhase = "intro" | "phone" | "review" | "ending";
 export type EndingChoice = "A" | "B" | null;
@@ -56,6 +61,8 @@ export const INITIAL_GAME_STATE: MultiLevelGameState = {
     1: createEmptyLevelProgress(),
     2: createEmptyLevelProgress(),
     3: createEmptyLevelProgress(),
+    4: createEmptyLevelProgress(),
+    5: createEmptyLevelProgress(),
   },
 };
 
@@ -143,12 +150,11 @@ export function loadSavedState(): {
     }
 
     const parsed = JSON.parse(raw) as Partial<MultiLevelGameState>;
-    const currentLevel: LevelNumber =
-      parsed.currentLevel === 1 ||
-      parsed.currentLevel === 2 ||
-      parsed.currentLevel === 3
-        ? parsed.currentLevel
-        : 1;
+    const currentLevel: LevelNumber = LEVEL_NUMBERS.includes(
+      parsed.currentLevel as LevelNumber
+    )
+      ? (parsed.currentLevel as LevelNumber)
+      : 1;
 
     const sanitizeLevel = (lvl: LevelNumber): LevelProgress => {
       const rawLvl = parsed.levels?.[lvl];
@@ -234,6 +240,8 @@ export function loadSavedState(): {
           1: sanitizeLevel(1),
           2: sanitizeLevel(2),
           3: sanitizeLevel(3),
+          4: sanitizeLevel(4),
+          5: sanitizeLevel(5),
         },
       },
       storageAvailable: true,

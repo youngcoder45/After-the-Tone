@@ -1,16 +1,18 @@
 # HANDOVER.md
 
 ## Current State
-**After the Tone** is a 3-level browser mystery game with a realistic smartphone interface, custom wallpaper, generated/local app icons, a website header & stats bar, a pinboard workspace, and a bottom-right progressive hint dock.
+**After the Tone** is a 5-level browser mystery game with a realistic smartphone interface, custom wallpaper, generated/local app icons, a navy-and-brass game shell, a case rail, a pinboard workspace, and a bottom-right progressive hint dock.
 
 ## Key Decisions
-- **Multi-level progression**: 3 distinct cases in `src/data/levelsData.ts`:
+- **Multi-level progression**: 5 distinct cases split across `src/data/levelsData.ts` (Cases 01–03) and `src/data/extraLevelsData.ts` (Cases 04–05):
   - **Case 01**: *The Orion Projection Room* (Mira Sen, 5 apps)
   - **Case 02**: *The Night Ferry* (Dr. Aris Thorne, 7 apps including Mail & Maps)
   - **Case 03**: *Signal at Blackwood Station* (Sora Takahashi, 9 apps including Voice Memos & Files)
+  - **Case 04**: *The Glasshouse Ledger* (Noor Haddad, 8 apps)
+  - **Case 05**: *The Quarry Tape* (Elias Brandt, 9 apps)
 - **Realistic phone UI**: Hardware chassis, side buttons, dynamic pill status bar, dusk wallpaper (`public/images/wallpaper.jpg`), squircle app icons (`public/icons/`), and a translucent dock.
 - **No in-app spoilers**: No "Clue recorded" banners or icon badges. Pinned items show a checkmark + "Pinned" label so discovery is never indicated by color alone. Hints are on demand via `HintWidget`.
-- **Website dashboard & stats**: Top level-switcher (`Case 01`–`Case 03`) and live stats bar (`Case Time`, `Total`, `Key Clues`, `Apps`, `Solved`, `Restart Case`, `Reset All`).
+- **Website dashboard & stats**: The case switcher is a rail beside the pinboard (`Case 01`–`Case 05`), and the live stats bar shows `Case Time`, `Key Clues`, `Apps`, `Total`, `Solved`, `Restart Case`, and `Reset All`.
 
 ## Recent Update (Dec 21, 2026)
 - **PNG backdrop**: Added `public/images/desk-backdrop.png` (generated desk-at-night illustration) and converted the corkboard to `public/images/corkboard.png`. Both are used by the site and pinboard instead of the SVG files (SVGs are kept in `public/images/` but no longer referenced).
@@ -36,6 +38,13 @@
 ## Game Home & Chain Rule (Dec 21, 2026)
 - Added a landing homepage (`src/components/GameHome.tsx`) shown before the game: title, Start/Continue Game, How to Play panel, and Settings panel (sound toggle, reset all progress). `page.tsx` holds a `screen` state (`home` / `game`); the game header has a Main Menu button to return to it.
 - **Chain rule**: `isReviewReadyForLevel` in `src/lib/gameState.ts` now requires all key clues to be connected into one unbroken chain (any order). It builds a graph of connections between key clues and checks that every key clue is reachable from the first one. Two separate pairs no longer unlock review. Pinboard and review bar text updated to explain the chain rule.
+
+## Site Overhaul (Dec 22, 2026)
+- **New case count**: Added Cases 04 and 05 with full briefings, apps, clue catalogs, hints, review summaries, and balanced endings. `LevelNumber` is now `1 | 2 | 3 | 4 | 5`; `LEVEL_NUMBERS` is exported from `levelsData.ts`; saved-state loading and initial state include levels 4 and 5.
+- **Home page rebuild**: `GameHome.tsx` now has a hero, progress stats, a five-case docket (each row opens that case), a detailed five-step How to Play guide with tool cards, chain-rule examples, tips, and controls, plus a Settings panel.
+- **Game chrome rebuild**: Navy/blue-black panels with muted blue primary buttons and brass accents. The header keeps only Main Menu and Sound; the case tabs moved to a vertical `case-rail` beside the pinboard (horizontal strip on narrower screens). Review & Submit stays below the desk.
+- **Phone**: Screen is now 830px tall on desktop with a 410px-wide chassis; mobile keeps a tall fluid layout without fixed-height clipping.
+- **Apps**: Calendar now has a full Monday-first month grid with adjacent-month dates, month navigation, a Today button, selected-day agenda, event dots, and an explicit empty-day message. Music now has a searchable multi-playlist offline library with horizontally scrollable playlist cards, album art, and plain track rows (no play buttons, because the recovered phone has no audio output). Mail and Files gained working search. All apps use refreshed headers, spacing, and controls.
 
 ## Checks & Verification
 Verified with `npx tsc --noEmit`, `npm run lint`, and `npm run build` (all passed). Static export was generated in `out/`.

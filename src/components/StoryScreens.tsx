@@ -1,5 +1,5 @@
 import React from "react";
-import { LevelConfig, LevelNumber } from "@/data/levelsData";
+import { LEVEL_NUMBERS, LevelConfig, LevelNumber } from "@/data/levelsData";
 import { formatDuration } from "@/lib/gameState";
 
 interface ReviewScreenProps {
@@ -87,9 +87,10 @@ export function EndingScreen({
   onNextLevel,
 }: EndingScreenProps) {
   const ending = levelConfig.endings[choice];
+  const currentIndex = LEVEL_NUMBERS.indexOf(levelConfig.level);
   const nextLevel =
-    levelConfig.level < 3
-      ? ((levelConfig.level + 1) as LevelNumber)
+    currentIndex >= 0 && currentIndex < LEVEL_NUMBERS.length - 1
+      ? LEVEL_NUMBERS[currentIndex + 1]
       : null;
 
   return (

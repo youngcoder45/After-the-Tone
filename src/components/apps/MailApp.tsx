@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { MailEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
@@ -19,6 +19,19 @@ export function MailApp({
   onBackHome,
 }: MailAppProps) {
   const [selectedMail, setSelectedMail] = useState<MailEntry | null>(null);
+  const [query, setQuery] = useState("");
+
+  const filteredMail = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return emails;
+    return emails.filter(
+      (mail) =>
+        mail.from.toLowerCase().includes(needle) ||
+        mail.subject.toLowerCase().includes(needle) ||
+        mail.preview.toLowerCase().includes(needle) ||
+        mail.body.some((line) => line.toLowerCase().includes(needle))
+    );
+  }, [emails, query]);
 
   if (selectedMail) {
     const clueId = selectedMail.evidenceId ?? selectedMail.id;
@@ -33,18 +46,21 @@ export function MailApp({
 
     return (
       <div className="app-view-enter">
-        <div className="app-header">
+        <div className="app-header mail-header">
           <button
             type="button"
-            className="app-back-btn"
+            className="app-back-btn mail-accent"
             onClick={() => setSelectedMail(null)}
           >
             <BackArrowIcon />
             Inbox
           </button>
-          <h1 className="app-title">Message</h1>
+          <div className="app-header-center">
+            <span className="app-header-kicker">Mail</span>
+            <h1 className="app-title">Message</h1>
+          </div>
         </div>
-        <div className="screen-body">
+        <div className="screen-body mail-body">
           <article
             className={`mail-reader-card clue-target${
               canHighlight ? " highlight-target" : ""
@@ -57,12 +73,18 @@ export function MailApp({
           >
             {isHighlighted && <CluePinBadge />}
             <h2 className="mail-reader-subject">{selectedMail.subject}</h2>
-            <div className="mail-reader-meta">
-              <div>
-                <span className="mail-meta-label">From:</span> {selectedMail.from}
-              </div>
-              <div>
-                <span className="mail-meta-label">Received:</span> {selectedMail.time}
+            <div className="mail-reader-sender">
+              <span className="avatar-circle small" aria-hidden="true">
+                {selectedMail.from.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="mail-reader-meta">
+                <div>
+                  <span className="mail-meta-label">From:</span> {selectedMail.from}
+                </div>
+                <div>
+                  <span className="mail-meta-label">Received:</span>{" "}
+                  {selectedMail.time}
+                </div>
               </div>
             </div>
             <div className="note-detail-body">
@@ -71,6 +93,9 @@ export function MailApp({
               ))}
             </div>
           </article>
+          <p className="mail-readonly-note">
+            Read-only message from the recovered account.
+          </p>
         </div>
       </div>
     );
@@ -78,32 +103,64 @@ export function MailApp({
 
   return (
     <div className="app-view-enter">
-      <div className="app-header">
-        <button type="button" className="app-back-btn" onClick={onBackHome}>
+      <div className="app-header mail-header">
+        <button
+          type="button"
+          className="app-back-btn mail-accent"
+          onClick={onBackHome}
+        >
           <BackArrowIcon />
           Home
         </button>
-        <h1 className="app-title">Inbox</h1>
-      </div>
-      <div className="screen-body">
-        <p className="notes-folder-meta">{emails.length} Messages</p>
-        <div className="ios-list-group">
-          {emails.map((mail) => (
-            <button
-              key={mail.id}
-              type="button"
-              className="ios-note-row"
-              onClick={() => setSelectedMail(mail)}
-            >
-              <div className="list-card-top">
-                <span className="list-card-title">{mail.from}</span>
-                <span className="list-card-meta">{mail.time}</span>
-              </div>
-              <span className="mail-subject">{mail.subject}</span>
-              <p className="list-card-preview">{mail.preview}</p>
-            </button>
-          ))}
+        <div className="app-header-center">
+          <span className="app-header-kicker">Mail</span>
+          <h1 className="app-title">Inbox</h1>
         </div>
+      </div>
+      <div className="screen-body mail-body">
+        <label className="app-search-wrap">
+          <span className="visually-hidden">Search mail</span>
+          <input
+            type="search"
+            className="app-search-input"
+            placeholder="Search mail"
+            aria-label="Search mail"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="mail-summary-row">
+          <span className="mail-folder-pill">Inbox</span>
+          <span className="mail-count">
+            {filteredMail.length} {filteredMail.length === 1 ? "message" : "messages"}
+          </span>
+        </div>
+        {filteredMail.length === 0 ? (
+          <p className="app-empty-state">No messages match your search.</p>
+        ) : (
+          <div className="mail-list">
+            {filteredMail.map((mail) => (
+              <button
+                key={mail.id}
+                type="button"
+                className="mail-row"
+                onClick={() => setSelectedMail(mail)}
+              >
+                <span className="avatar-circle mail-avatar" aria-hidden="true">
+                  {mail.from.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="mail-row-main">
+                  <span className="mail-row-top">
+                    <span className="mail-row-from">{mail.from}</span>
+                    <span className="mail-row-time">{mail.time}</span>
+                  </span>
+                  <span className="mail-row-subject">{mail.subject}</span>
+                  <span className="mail-row-preview">{mail.preview}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

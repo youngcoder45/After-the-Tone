@@ -376,5 +376,85 @@ export function PhotoIllustration({ photo }: { photo: PhotoEntry }) {
           <rect x="46" y="188" width="84" height="34" rx="2" fill="#f5f3ef" />
         </svg>
       );
+
+    case "brass-tag":
+      return (
+        <svg viewBox="0 0 320 240" width="320" height="240" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={photo.altText}>
+          <title>{photo.altText}</title>
+          <rect width="320" height="240" fill="#6f6455" />
+          <rect x="0" y="164" width="320" height="76" fill="#54493c" />
+          <circle cx="118" cy="78" r="26" fill="none" stroke="#c9a45c" strokeWidth="10" />
+          <path d="M138 96 L222 150 M202 138 L220 126 M216 148 L234 136 M186 130 L198 116" stroke="#c9a45c" strokeWidth="9" strokeLinecap="round" />
+          <line x1="232" y1="152" x2="270" y2="176" stroke="#6b5b45" strokeWidth="2" />
+          <rect x="64" y="170" width="146" height="52" rx="4" fill="#f4ecd9" stroke="#c8b78f" strokeWidth="1.5" />
+          <text x="137" y="192" textAnchor="middle" fill="#22201b" fontSize="11" fontWeight="700" fontFamily="system-ui, sans-serif">BENCH 12</text>
+          <text x="137" y="209" textAnchor="middle" fill="#8c2823" fontSize="10.5" fontWeight="700" fontFamily="system-ui, sans-serif">DRY CISTERN</text>
+        </svg>
+      );
+
+    case "greenhouse-floor":
+      return (
+        <svg viewBox="0 0 320 240" width="320" height="240" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={photo.altText}>
+          <title>{photo.altText}</title>
+          <rect width="320" height="240" fill="#6d6a61" />
+          <path d="M0 60H320M0 120H320M80 0V240M200 0V240" stroke="#5b584f" strokeWidth="2" />
+          <rect x="34" y="54" width="252" height="22" rx="3" fill="#5a4634" />
+          <rect x="48" y="76" width="14" height="96" fill="#4a392b" />
+          <rect x="258" y="76" width="14" height="96" fill="#4a392b" />
+          <ellipse cx="164" cy="150" rx="58" ry="28" fill="#2e3433" stroke="#1d2221" strokeWidth="4" />
+          <ellipse cx="164" cy="146" rx="38" ry="16" fill="#3c4442" />
+          <rect x="150" y="136" width="28" height="8" rx="4" fill="#9d988c" />
+          <rect x="28" y="42" width="62" height="16" rx="2" fill="#d8d0be" />
+          <text x="59" y="54" textAnchor="middle" fill="#1b1e23" fontSize="9" fontWeight="700" fontFamily="system-ui, sans-serif">BENCH 12</text>
+        </svg>
+      );
+
+    case "quarry-panel":
+      return (
+        <svg viewBox="0 0 320 240" width="320" height="240" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={photo.altText}>
+          <title>{photo.altText}</title>
+          <rect width="320" height="240" fill="#2d333a" />
+          <rect x="42" y="34" width="236" height="172" rx="10" fill="#3d4650" stroke="#5e6a77" strokeWidth="3" />
+          <rect x="62" y="54" width="196" height="58" rx="4" fill="#13191f" />
+          <text x="160" y="92" textAnchor="middle" fill="#e8d8a8" fontSize="27" fontWeight="700" fontFamily="monospace">4.1 mm/s</text>
+          <rect x="62" y="128" width="94" height="54" rx="4" fill="#1b2229" />
+          <rect x="164" y="128" width="94" height="54" rx="4" fill="#1b2229" />
+          <text x="109" y="150" textAnchor="middle" fill="#9aa7b4" fontSize="9" fontFamily="monospace">LIMIT</text>
+          <text x="109" y="169" textAnchor="middle" fill="#e8ecf1" fontSize="15" fontWeight="700" fontFamily="monospace">1.0</text>
+          <text x="211" y="150" textAnchor="middle" fill="#9aa7b4" fontSize="9" fontFamily="monospace">BLAST</text>
+          <text x="211" y="169" textAnchor="middle" fill="#e27873" fontSize="15" fontWeight="700" fontFamily="monospace">22:10</text>
+        </svg>
+      );
+
+    case "wall-crack":
+      return (
+        <svg viewBox="0 0 320 240" width="320" height="240" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={photo.altText}>
+          <title>{photo.altText}</title>
+          <rect width="320" height="240" fill="#ded8cc" />
+          <path d="M0 80H320M0 160H320M80 0V240M160 0V240M240 0V240" stroke="#c8c0b2" strokeWidth="2" />
+          <path d="M252 18 L236 58 L246 84 L214 118 L222 148 L190 184 L196 214" fill="none" stroke="#3d3832" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M236 58 L214 54 M214 118 L232 130 M222 148 L204 158" fill="none" stroke="#3d3832" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="30" y="184" width="74" height="40" rx="4" fill="#c3b9a8" />
+          <rect x="38" y="176" width="58" height="12" rx="3" fill="#9d9689" />
+        </svg>
+      );
+
+    case "flight-case":
+      return (
+        <svg viewBox="0 0 320 240" width="320" height="240" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={photo.altText}>
+          <title>{photo.altText}</title>
+          <rect width="320" height="240" fill="#3b3a36" />
+          <rect x="0" y="176" width="320" height="64" fill="#514b42" />
+          <rect x="44" y="66" width="232" height="126" rx="8" fill="#29527a" stroke="#173650" strokeWidth="4" />
+          <rect x="44" y="108" width="232" height="8" fill="#1e3f5e" />
+          <rect x="82" y="58" width="68" height="16" rx="4" fill="#1c2b3a" />
+          <rect x="170" y="58" width="68" height="16" rx="4" fill="#1c2b3a" />
+          <rect x="146" y="102" width="28" height="20" rx="3" fill="#c7b280" />
+          <rect x="64" y="186" width="20" height="10" rx="3" fill="#1c252e" />
+          <rect x="236" y="186" width="20" height="10" rx="3" fill="#1c252e" />
+          <rect x="86" y="130" width="90" height="34" rx="3" fill="#f1ede3" />
+          <text x="131" y="152" textAnchor="middle" fill="#1b1e23" fontSize="11" fontWeight="700" fontFamily="monospace">TAPE 01</text>
+        </svg>
+      );
   }
 }

@@ -1,6 +1,6 @@
 # After the Tone
 
-A 3-level browser mystery game. Explore recovered phones belonging to people who disappeared from contact, uncover the evidence across their apps, and decide how to respond.
+A 5-case browser mystery game. Explore recovered phones belonging to people who disappeared from contact, uncover the evidence across their apps, and decide how to respond.
 
 ## Setup
 
@@ -22,8 +22,11 @@ npm run build
 1. **Case 01 — The Orion Projection Room** (Mira Sen): 5 apps (`Messages`, `Notes`, `Photos`, `Calendar`, `Music`).
 2. **Case 02 — The Night Ferry** (Dr. Aris Thorne): 7 apps (adds `Mail` and `Maps`).
 3. **Case 03 — Signal at Blackwood Station** (Sora Takahashi): 9 apps (adds `Voice Memos` and `Files`).
+4. **Case 04 — The Glasshouse Ledger** (Noor Haddad): 8 apps.
+5. **Case 05 — The Quarry Tape** (Elias Brandt): 9 apps.
 
-- **Stats Bar**: Tracks `Case Time`, `Total Played`, `Evidence`, `Apps Opened`, and `Cases Solved` in `localStorage`.
+- **Home Page**: Hero, progress stats, a case docket that opens any case, a detailed How to Play guide, and Settings (sound and reset).
+- **Case Rail & Stats**: The case rail sits beside the pinboard. The stats bar tracks `Case Time`, `Key Clues`, `Apps`, `Total`, `Solved`, plus `Restart Case` and `Reset All` in `localStorage`.
 - **Hints**: Available on demand from the **Hints** button at the bottom-right of the screen.
 
 ## Controls

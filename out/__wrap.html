@@ -1,0 +1,9 @@
+<!doctype html><html><body style="margin:0;background:#0d141e">
+<iframe id="app" src="/__boot.html" style="position:fixed;inset:0;width:100vw;height:100vh;border:0"></iframe>
+<img src="/__slow.gif" alt="" style="position:fixed;width:1px;height:1px;opacity:0;left:0;top:0">
+<script>
+function btn(d,t){return [...d.querySelectorAll('button')].find(b=>b.textContent.trim()===t)}
+setTimeout(function(){var d=document.getElementById('app').contentDocument; var b=btn(d,'Start Game')||btn(d,'Continue Game'); if(b)b.click();},1200);
+setTimeout(function(){var d=document.getElementById('app').contentDocument; var b=btn(d,'Examine Recovered Phone')||btn(d,'Resume Analysis')||btn(d,'Start Case Fresh'); if(b)b.click();},1800);
+</script>
+</body></html>

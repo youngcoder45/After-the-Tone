@@ -1,3 +1,5 @@
+import { CASE_04, CASE_05 } from "@/data/extraLevelsData";
+
 export type AppId =
   | "home"
   | "messages"
@@ -10,7 +12,9 @@ export type AppId =
   | "voicememos"
   | "files";
 
-export type LevelNumber = 1 | 2 | 3;
+export type LevelNumber = 1 | 2 | 3 | 4 | 5;
+
+export const LEVEL_NUMBERS: LevelNumber[] = [1, 2, 3, 4, 5];
 
 export type ToolMode = "cursor" | "highlighter" | "marker";
 
@@ -74,7 +78,12 @@ export interface PhotoEntry {
     | "ferry-board"
     | "relay-cabinet"
     | "blackwood-platform"
-    | "studio-mic";
+    | "studio-mic"
+    | "brass-tag"
+    | "greenhouse-floor"
+    | "quarry-panel"
+    | "wall-crack"
+    | "flight-case";
   evidenceId?: string;
 }
 
@@ -93,6 +102,13 @@ export interface PlaylistTrack {
   title: string;
   artist: string;
   duration: string;
+}
+
+export interface Playlist {
+  id: string;
+  title: string;
+  subtitle: string;
+  tracks: PlaylistTrack[];
 }
 
 export interface MailEntry {
@@ -171,6 +187,7 @@ export interface LevelConfig {
     title: string;
     subtitle: string;
     tracks: PlaylistTrack[];
+    playlists?: Playlist[];
   };
   mail?: MailEntry[];
   maps?: MapPin[];
@@ -505,6 +522,30 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         { id: "t3", title: "Silver Halide", artist: "K. Okafor", duration: "2:58" },
         { id: "t4", title: "Last Reel Home", artist: "Nadia K.", duration: "4:04" },
       ],
+      playlists: [
+        {
+          id: "l1-list-2",
+          title: "Darkroom Radio",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l1b1", title: "Fixer Bath", artist: "T. Varma", duration: "3:24" },
+            { id: "l1b2", title: "Contact Sheet", artist: "K. Okafor", duration: "4:01" },
+            { id: "l1b3", title: "Red Light Door", artist: "Nadia K.", duration: "3:16" },
+            { id: "l1b4", title: "Hang to Dry", artist: "T. Varma", duration: "2:49" },
+          ],
+        },
+        {
+          id: "l1-list-3",
+          title: "After the Last Stop",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l1c1", title: "Empty Carriage", artist: "K. Okafor", duration: "3:37" },
+            { id: "l1c2", title: "Market Lane", artist: "Nadia K.", duration: "4:22" },
+            { id: "l1c3", title: "Tunnel Lights", artist: "T. Varma", duration: "3:05" },
+            { id: "l1c4", title: "Voicemail Greeting", artist: "K. Okafor", duration: "2:41" },
+          ],
+        },
+      ],
     },
     reviewSummary: [
       {
@@ -780,6 +821,30 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         { id: "l2t2", title: "Low Tide Drift", artist: "E. Lindqvist", duration: "3:51" },
         { id: "l2t3", title: "Channel Marker", artist: "M. Solis", duration: "3:29" },
         { id: "l2t4", title: "Drydock Echo", artist: "S. Brandt", duration: "4:44" },
+      ],
+      playlists: [
+        {
+          id: "l2-list-2",
+          title: "Slipway Radio",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l2b1", title: "Foghorn Dawn", artist: "M. Solis", duration: "3:48" },
+            { id: "l2b2", title: "Mooring Rope", artist: "E. Lindqvist", duration: "4:09" },
+            { id: "l2b3", title: "Salt on the Rail", artist: "S. Brandt", duration: "3:22" },
+            { id: "l2b4", title: "North Spit", artist: "M. Solis", duration: "4:31" },
+          ],
+        },
+        {
+          id: "l2-list-3",
+          title: "Watch Room",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l2c1", title: "Radio Check", artist: "S. Brandt", duration: "3:14" },
+            { id: "l2c2", title: "Tide Table", artist: "E. Lindqvist", duration: "3:57" },
+            { id: "l2c3", title: "Pier Seven", artist: "M. Solis", duration: "4:26" },
+            { id: "l2c4", title: "Last Crossing", artist: "E. Lindqvist", duration: "3:40" },
+          ],
+        },
       ],
     },
     mail: [
@@ -1138,6 +1203,30 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         { id: "l3t3", title: "Carrier Wave", artist: "Y. Mori", duration: "3:47" },
         { id: "l3t4", title: "Before Sign-Off", artist: "R. Das", duration: "4:21" },
       ],
+      playlists: [
+        {
+          id: "l3-list-2",
+          title: "Concourse Tapes",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l3b1", title: "Emergency Lighting", artist: "Y. Mori", duration: "3:34" },
+            { id: "l3b2", title: "Press Booth B", artist: "A. Lind", duration: "4:10" },
+            { id: "l3b3", title: "Last Northbound", artist: "R. Das", duration: "3:26" },
+            { id: "l3b4", title: "Mezzanine Echo", artist: "Y. Mori", duration: "4:05" },
+          ],
+        },
+        {
+          id: "l3-list-3",
+          title: "Off the Record",
+          subtitle: "4 tracks, saved offline",
+          tracks: [
+            { id: "l3c1", title: "Source Seven", artist: "A. Lind", duration: "3:19" },
+            { id: "l3c2", title: "Hold Notice", artist: "R. Das", duration: "3:54" },
+            { id: "l3c3", title: "Locker 09", artist: "Y. Mori", duration: "2:58" },
+            { id: "l3c4", title: "Thursday Shift", artist: "A. Lind", duration: "4:24" },
+          ],
+        },
+      ],
     },
     mail: [
       {
@@ -1303,4 +1392,8 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       },
     },
   },
+
+  4: CASE_04,
+
+  5: CASE_05,
 };

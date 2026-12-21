@@ -69,14 +69,6 @@ export function PhoneShell({
           </div>
         </header>
 
-        {isHighlightMode && (
-          <div className="highlighter-mode-strip" role="status">
-            {activeApp === "home"
-              ? "Highlighter active: open an app, then click any item to pin it"
-              : "Highlighter active: click any message, note, photo, or file to pin it"}
-          </div>
-        )}
-
         {activeApp === "home" && (
           <div
             className="home-wallpaper-screen"
@@ -91,6 +83,12 @@ export function PhoneShell({
                 {levelConfig.owner} · {levelConfig.carrierText}
               </p>
             </div>
+
+            {isHighlightMode && (
+              <div className="highlighter-mode-strip" role="status">
+                Highlighter active: open an app, then click any item to pin it
+              </div>
+            )}
 
             <nav className="home-app-area" aria-label="Phone apps">
               <div className="app-icon-grid">
@@ -108,8 +106,8 @@ export function PhoneShell({
                         <img
                           src={meta.iconPath}
                           alt=""
-                          width={58}
-                          height={58}
+                          width={54}
+                          height={54}
                           className="app-icon-img"
                         />
                       </span>
@@ -120,6 +118,15 @@ export function PhoneShell({
               </div>
             </nav>
 
+            <p className="home-readonly-note">
+              Recovered device · apps are read-only
+            </p>
+          </div>
+        )}
+
+        {activeApp !== "home" && isHighlightMode && (
+          <div className="highlighter-mode-strip app-strip" role="status">
+            Highlighter active: click any item in this app to pin it
           </div>
         )}
 
@@ -169,6 +176,7 @@ export function PhoneShell({
             playlistTitle={levelConfig.music.title}
             playlistSubtitle={levelConfig.music.subtitle}
             tracks={levelConfig.music.tracks}
+            playlists={levelConfig.music.playlists}
             onBackHome={handleGoHome}
           />
         )}
