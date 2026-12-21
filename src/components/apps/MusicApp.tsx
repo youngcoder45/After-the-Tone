@@ -95,6 +95,27 @@ export function MusicApp({
     );
   }, [selected, query]);
 
+  const moreTracks = useMemo(() => {
+    if (!selected) return [];
+    const needle = query.trim().toLowerCase();
+    return library
+      .filter((item) => item.id !== selected.id)
+      .flatMap((item) =>
+        item.tracks.map((track) => ({
+          ...track,
+          playlistId: item.id,
+          playlistTitle: item.title,
+        }))
+      )
+      .filter(
+        (track) =>
+          !needle ||
+          track.title.toLowerCase().includes(needle) ||
+          track.artist.toLowerCase().includes(needle) ||
+          track.playlistTitle.toLowerCase().includes(needle)
+      );
+  }, [library, selected, query]);
+
   if (!selected) return null;
   const selectedIndex = library.findIndex((item) => item.id === selected.id);
 
@@ -228,6 +249,50 @@ export function MusicApp({
               );
             })}
           </ol>
+        )}
+
+        {moreTracks.length > 0 && (
+          <section aria-label="More songs from your library">
+            <div className="music-section-head music-more-head">
+              <h2 className="music-section-title">More from your library</h2>
+              <span className="music-section-count">
+                {moreTracks.length} songs
+              </span>
+            </div>
+            <ol className="music-track-list" aria-label="More library tracks">
+              {moreTracks.map((track) => (
+                <li
+                  key={`${track.playlistId}-${track.id}`}
+                  className="music-track-row"
+                >
+                  <span className="music-track-num" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="12"
+                      height="12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    >
+                      <path d="M6 12.5V4l6-1.2v8.2" />
+                      <circle cx="4.2" cy="12.5" r="1.8" />
+                      <circle cx="10.2" cy="11" r="1.8" />
+                    </svg>
+                  </span>
+                  <span className="music-track-info">
+                    <span className="music-track-title">{track.title}</span>
+                    <span className="music-track-artist">
+                      {track.artist} · {track.playlistTitle}
+                    </span>
+                  </span>
+                  <span className="music-track-duration">
+                    {track.duration}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
 
         <p className="music-readonly-note">

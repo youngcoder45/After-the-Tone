@@ -229,6 +229,24 @@ export function GameHome({
               );
             })}
           </ol>
+
+          <div className="docket-flow" aria-label="How a case flows">
+            <span className="home-docket-kicker">Case flow</span>
+            <ol className="docket-flow-list">
+              <li>
+                <span aria-hidden="true">1</span>Read the phone
+              </li>
+              <li>
+                <span aria-hidden="true">2</span>Pin key clues
+              </li>
+              <li>
+                <span aria-hidden="true">3</span>Link one chain
+              </li>
+              <li>
+                <span aria-hidden="true">4</span>Review and decide
+              </li>
+            </ol>
+          </div>
         </aside>
       </section>
 

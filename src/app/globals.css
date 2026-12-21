@@ -854,6 +854,43 @@ button:active:not(:disabled) {
   color: #c4e3cc;
 }
 
+.docket-flow {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.docket-flow-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+
+.docket-flow-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.7rem;
+  color: #c3cedb;
+}
+
+.docket-flow-list li span {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 181, 124, 0.4);
+  color: var(--desk-brass-soft);
+  font-family: var(--font-serif);
+  font-size: 0.66rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Home panels */
 .home-panel {
   padding: clamp(20px, 2.8vw, 30px);
@@ -3124,18 +3161,16 @@ button:active:not(:disabled) {
 }
 
 .music-playlist-shelf {
-  display: flex;
-  gap: 9px;
-  overflow-x: auto;
-  padding: 2px 2px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 2px 2px 6px;
   margin-bottom: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: #c5bfd2 transparent;
 }
 
 .music-playlist-card {
-  flex: 0 0 118px;
-  padding: 9px;
+  min-width: 0;
+  padding: 8px;
   border-radius: 13px;
   border: 1px solid var(--screen-border);
   background-color: #ffffff;
@@ -3144,6 +3179,12 @@ button:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.music-playlist-card .music-cover-svg {
+  width: 100%;
+  max-width: 68px;
+  height: auto;
 }
 
 .music-playlist-card:hover {
@@ -3223,6 +3264,12 @@ button:active:not(:disabled) {
 
 .music-tracks-head {
   margin-top: 4px;
+}
+
+.music-more-head {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--screen-border);
 }
 
 .music-track-list {
@@ -4214,8 +4261,16 @@ button:active:not(:disabled) {
     display: none;
   }
 
+  .case-rail {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+
   .case-rail-btn {
-    flex: 1 0 64px;
+    flex: 1 0 56px;
+    min-width: 56px;
+    padding: 5px 5px;
+    gap: 5px;
   }
 
   .pinboard-top-bar {

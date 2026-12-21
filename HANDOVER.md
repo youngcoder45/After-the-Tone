@@ -50,5 +50,5 @@
 Verified with `npx tsc --noEmit`, `npm run lint`, and `npm run build` (all passed). Static export was generated in `out/`.
 
 ## Remaining / Manual Testing
-- Manual browser walkthrough across all 3 cases on desktop and mobile viewports (`<= 520px`).
-- A browser was not available in this environment, so the visual backdrop/dust animation and the synthesized ambient music were not observed or heard; please check them manually.
+- Headless Firefox screenshots checked: home page (desktop and 390px mobile), top of How to Play, Case 01 newspaper briefing, game workspace with a seeded three-clue chain and enabled Review & Submit, Calendar month grid, Music library, Messages thread, and mobile workspace/case rail.
+- Not yet manually checked: the lower half of the How to Play guide, every app screen in every case, the full playthrough of Cases 04–05, the ending screens, and audio output. Sound was disabled in some screenshot runs; please check ambient music by ear.
