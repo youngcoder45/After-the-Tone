@@ -1,12 +1,13 @@
 import React from "react";
-import { CALENDAR_EVENTS } from "@/data/caseData";
+import { CalendarEvent } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 
 interface CalendarAppProps {
+  events: CalendarEvent[];
   onBackHome: () => void;
 }
 
-export function CalendarApp({ onBackHome }: CalendarAppProps) {
+export function CalendarApp({ events, onBackHome }: CalendarAppProps) {
   return (
     <>
       <div className="app-header">
@@ -18,7 +19,7 @@ export function CalendarApp({ onBackHome }: CalendarAppProps) {
       </div>
       <div className="screen-body">
         <div className="list-stack">
-          {CALENDAR_EVENTS.map((event) => (
+          {events.map((event) => (
             <article key={event.id} className="calendar-card">
               <p className="calendar-date">
                 {event.dateLabel}, {event.timeRange}

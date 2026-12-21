@@ -1,37 +1,19 @@
 # HANDOVER.md
 
 ## Current State
-The first complete, self-contained version of **After the Tone** has been implemented as a static client-side Next.js + TypeScript application.
+**After the Tone** has been expanded into a 3-level browser mystery game with a realistic smartphone interface, custom wallpaper, generated/local squircle app icons, a website header & live stats bar, and a bottom-right progressive hint dock.
 
 ## Key Decisions
-- **Static export (`output: "export"`)**: Configured in `next.config.ts` so the game has zero backend dependencies and can be served statically or run with `npm run dev`.
-- **Clue discovery gating**: Opening an app icon alone does not mark a clue as found. Players must open Aarav's thread in Messages, the `"If the room is open"` note in Notes, and the `"Negatives — Projection Room"` image in Photos.
-- **No fake controls**: The Music app displays Mira's offline playlist (`Late Train / Darkroom`) without a non-functional play button or scrubber.
-- **Safe `localStorage` persistence**: Progress is stored under `after-the-tone-case-v1` with a capability check; if storage is blocked, the UI informs the player that refreshing restarts the case.
-
-## Files Created
-- `package.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`
-- `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`
-- `src/data/caseData.ts`
-- `src/lib/gameState.ts`
-- `src/components/Icons.tsx`
-- `src/components/PhoneShell.tsx`
-- `src/components/StoryScreens.tsx`
-- `src/components/apps/MessagesApp.tsx`
-- `src/components/apps/NotesApp.tsx`
-- `src/components/apps/PhotosApp.tsx`
-- `src/components/apps/CalendarApp.tsx`
-- `src/components/apps/MusicApp.tsx`
-- `AGENTS.md`, `HANDOVER.md`, `README.md`
-
-## Setup Commands
-```bash
-npm install
-npm run dev
-```
+- **Multi-level progression**: Implemented 3 distinct cases in `src/data/levelsData.ts`:
+  - **Case 01**: *The Orion Projection Room* (Mira Sen, 5 apps)
+  - **Case 02**: *The Night Ferry* (Dr. Aris Thorne, 7 apps including Mail & Maps)
+  - **Case 03**: *Signal at Blackwood Station* (Sora Takahashi, 9 apps including Voice Memos & Files)
+- **Realistic phone UI**: Added hardware chassis, side buttons, dynamic pill status bar, custom dusk wallpaper (`public/images/wallpaper.jpg`), squircle app icons (`public/icons/`), and translucent dock.
+- **No in-app spoilers**: Removed in-app "Clue recorded" banners and icon badges so apps behave like an authentic phone; hints are provided on demand via the fixed bottom-right `HintWidget`.
+- **Website dashboard & stats**: Added top level-switcher (`Case 01`–`Case 03`) and live stats bar (`Case Time`, `Total Played`, `Evidence`, `Apps Opened`, `Cases Solved`, `Restart Case`, `Reset All`).
 
 ## Checks & Verification
-See final check results after running `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
+Run `npx tsc --noEmit && npm run lint && npm run build` to verify TypeScript, ESLint, and Next.js static export.
 
 ## Remaining / Manual Testing
-- Manual browser walkthrough on desktop and mobile viewports to verify scroll behavior, focus ring visibility, and both ending paths.
+- Manual browser walkthrough across all 3 cases on desktop and mobile viewports (`<= 520px`).

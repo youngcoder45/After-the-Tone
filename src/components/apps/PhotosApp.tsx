@@ -1,30 +1,24 @@
 import React, { useState } from "react";
-import { PHOTOS_ENTRIES, PhotoEntry } from "@/data/caseData";
-import {
-  BackArrowIcon,
-  BlueBoxIllustration,
-  TrainWindowIllustration,
-} from "@/components/Icons";
+import { PhotoEntry } from "@/data/levelsData";
+import { BackArrowIcon, PhotoIllustration } from "@/components/Icons";
 
 interface PhotosAppProps {
-  onDiscoverClue: () => void;
+  photos: PhotoEntry[];
+  onRecordEvidence: (evidenceId: string) => void;
   onBackHome: () => void;
 }
 
-function PhotoGraphic({ photo }: { photo: PhotoEntry }) {
-  if (photo.id === "photo-box") {
-    return <BlueBoxIllustration altText={photo.altText} />;
-  }
-  return <TrainWindowIllustration altText={photo.altText} />;
-}
-
-export function PhotosApp({ onDiscoverClue, onBackHome }: PhotosAppProps) {
+export function PhotosApp({
+  photos,
+  onRecordEvidence,
+  onBackHome,
+}: PhotosAppProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoEntry | null>(null);
 
   const handleOpenPhoto = (photo: PhotoEntry) => {
     setSelectedPhoto(photo);
-    if (photo.isClue) {
-      onDiscoverClue();
+    if (photo.evidenceId) {
+      onRecordEvidence(photo.evidenceId);
     }
   };
 
@@ -45,18 +39,13 @@ export function PhotosApp({ onDiscoverClue, onBackHome }: PhotosAppProps) {
         <div className="screen-body">
           <div className="photo-detail-card">
             <div className="photo-detail-svg">
-              <PhotoGraphic photo={selectedPhoto} />
+              <PhotoIllustration photo={selectedPhoto} />
             </div>
             <h2 className="photo-detail-title">{selectedPhoto.title}</h2>
             <p className="photo-detail-caption">
               {selectedPhoto.takenAt}. {selectedPhoto.caption}
             </p>
           </div>
-          {selectedPhoto.isClue && (
-            <div className="clue-banner" role="status">
-              Clue recorded: Photo of the blue box labeled &quot;Negatives — Projection Room&quot;.
-            </div>
-          )}
         </div>
       </>
     );
@@ -73,7 +62,7 @@ export function PhotosApp({ onDiscoverClue, onBackHome }: PhotosAppProps) {
       </div>
       <div className="screen-body">
         <div className="photo-grid">
-          {PHOTOS_ENTRIES.map((photo) => (
+          {photos.map((photo) => (
             <button
               key={photo.id}
               type="button"
@@ -81,7 +70,7 @@ export function PhotosApp({ onDiscoverClue, onBackHome }: PhotosAppProps) {
               onClick={() => handleOpenPhoto(photo)}
             >
               <div className="photo-thumb-frame">
-                <PhotoGraphic photo={photo} />
+                <PhotoIllustration photo={photo} />
               </div>
               <span className="photo-thumb-title">{photo.title}</span>
             </button>

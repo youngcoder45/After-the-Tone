@@ -1,234 +1,218 @@
 import React, { useState } from "react";
-import {
-  AppId,
-  CLUE_LABELS,
-  ClueId,
-  PHONE_OWNER,
-  PHONE_STATUS_DATE,
-  PHONE_STATUS_TIME,
-} from "@/data/caseData";
-import { REQUIRED_CLUES, hasAllClues } from "@/lib/gameState";
+import { APP_META, AppId, LevelConfig } from "@/data/levelsData";
 import {
   BatteryIcon,
-  CalendarIcon,
-  CheckIcon,
-  MessagesIcon,
-  MusicIcon,
-  NotesIcon,
-  PhotosIcon,
   SignalIcon,
+  WifiIcon,
 } from "@/components/Icons";
 import { MessagesApp } from "@/components/apps/MessagesApp";
 import { NotesApp } from "@/components/apps/NotesApp";
 import { PhotosApp } from "@/components/apps/PhotosApp";
 import { CalendarApp } from "@/components/apps/CalendarApp";
 import { MusicApp } from "@/components/apps/MusicApp";
+import { MailApp } from "@/components/apps/MailApp";
+import { MapsApp } from "@/components/apps/MapsApp";
+import { VoiceMemosApp } from "@/components/apps/VoiceMemosApp";
+import { FilesApp } from "@/components/apps/FilesApp";
 
 interface PhoneShellProps {
-  discoveredClues: ClueId[];
-  storageAvailable: boolean;
-  onDiscoverClue: (clue: ClueId) => void;
+  levelConfig: LevelConfig;
+  allEvidenceFound: boolean;
+  onAppOpened: () => void;
+  onRecordEvidence: (evidenceId: string) => void;
   onProceedToReview: () => void;
-  onRestart: () => void;
-}
-
-const APP_ITEMS: { id: Exclude<AppId, "home">; label: string }[] = [
-  { id: "messages", label: "Messages" },
-  { id: "notes", label: "Notes" },
-  { id: "photos", label: "Photos" },
-  { id: "calendar", label: "Calendar" },
-  { id: "music", label: "Music" },
-];
-
-function renderAppIcon(id: Exclude<AppId, "home">) {
-  switch (id) {
-    case "messages":
-      return <MessagesIcon />;
-    case "notes":
-      return <NotesIcon />;
-    case "photos":
-      return <PhotosIcon />;
-    case "calendar":
-      return <CalendarIcon />;
-    case "music":
-      return <MusicIcon />;
-  }
 }
 
 export function PhoneShell({
-  discoveredClues,
-  storageAvailable,
-  onDiscoverClue,
+  levelConfig,
+  allEvidenceFound,
+  onAppOpened,
+  onRecordEvidence,
   onProceedToReview,
-  onRestart,
 }: PhoneShellProps) {
   const [activeApp, setActiveApp] = useState<AppId>("home");
-  const allFound = hasAllClues(discoveredClues);
-  const foundCount = discoveredClues.length;
+
+  const handleOpenApp = (appId: Exclude<AppId, "home">) => {
+    setActiveApp(appId);
+    onAppOpened();
+  };
 
   return (
-    <div className="phone-workspace">
-      <section className="phone-device" aria-label="Mira Sen's phone">
-        <div className="phone-screen">
-          <header className="status-bar" aria-label="Phone status bar">
-            <span>{PHONE_STATUS_TIME}</span>
-            <div className="status-indicators">
-              <span>No service</span>
-              <SignalIcon />
-              <BatteryIcon />
+    <section
+      className="phone-device"
+      aria-label={`${levelConfig.owner}'s phone`}
+    >
+      {/* Side hardware buttons */}
+      <span className="hw-btn hw-vol-up" aria-hidden="true" />
+      <span className="hw-btn hw-vol-down" aria-hidden="true" />
+      <span className="hw-btn hw-power" aria-hidden="true" />
+
+      <div className="phone-screen">
+        {/* Realistic status bar with camera pill */}
+        <header className="status-bar" aria-label="Phone status bar">
+          <span className="status-time">{levelConfig.statusTime}</span>
+          <span className="dynamic-pill" aria-hidden="true">
+            <span className="pill-camera" />
+          </span>
+          <div className="status-indicators">
+            <SignalIcon />
+            <WifiIcon />
+            <BatteryIcon />
+          </div>
+        </header>
+
+        {activeApp === "home" && (
+          <div
+            className="home-wallpaper-screen"
+            style={{
+              backgroundImage: "url('/images/wallpaper.jpg')",
+            }}
+          >
+            <div className="home-clock-widget">
+              <p className="home-clock-date">{levelConfig.statusDate}</p>
+              <p className="home-clock-time">{levelConfig.statusTime}</p>
+              <p className="home-clock-owner">
+                {levelConfig.owner} · {levelConfig.carrierText}
+              </p>
             </div>
-          </header>
 
-          {activeApp === "home" && (
-            <div className="screen-body">
-              <div className="home-header">
-                <p className="home-date">{PHONE_STATUS_DATE}</p>
-                <h1 className="home-owner">{PHONE_OWNER}&apos;s Phone</h1>
+            <nav className="home-app-area" aria-label="Phone apps">
+              <div className="app-icon-grid">
+                {levelConfig.apps.map((appId) => {
+                  const meta = APP_META[appId];
+                  return (
+                    <button
+                      key={appId}
+                      type="button"
+                      className="app-icon-btn"
+                      onClick={() => handleOpenApp(appId)}
+                    >
+                      <span className="app-icon-squircle">
+                        <img
+                          src={meta.iconPath}
+                          alt=""
+                          width={58}
+                          height={58}
+                          className="app-icon-img"
+                        />
+                      </span>
+                      <span className="app-icon-label">{meta.label}</span>
+                    </button>
+                  );
+                })}
               </div>
+            </nav>
 
-              <div className="clue-progress-box" aria-live="polite">
-                <div className="clue-progress-top">
-                  <span className="clue-progress-label">Case progress</span>
-                  <span className="clue-progress-count">
-                    {foundCount} of {REQUIRED_CLUES.length} clues found
-                  </span>
-                </div>
-                <div className="clue-pill-row">
-                  {REQUIRED_CLUES.map((clue) => {
-                    const isFound = discoveredClues.includes(clue);
-                    return (
-                      <div
-                        key={clue}
-                        className={`clue-status-item${isFound ? " found" : ""}`}
-                      >
-                        {isFound && <CheckIcon />}
-                        <span>
-                          {CLUE_LABELS[clue]}
-                          {isFound ? ": Found" : ""}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <nav aria-label="Phone apps">
-                <div className="app-grid">
-                  {APP_ITEMS.map((app) => {
-                    const isClueApp =
-                      app.id === "messages" ||
-                      app.id === "notes" ||
-                      app.id === "photos";
-                    const isFound =
-                      isClueApp && discoveredClues.includes(app.id as ClueId);
-
-                    return (
-                      <button
-                        key={app.id}
-                        type="button"
-                        className="app-tile"
-                        onClick={() => setActiveApp(app.id)}
-                      >
-                        {renderAppIcon(app.id)}
-                        <span>{app.label}</span>
-                        {isFound && (
-                          <span className="app-tile-badge">Found</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
-
-              <div
-                className={`home-review-panel${allFound ? " ready" : ""}`}
+            <div className="home-dock">
+              <button
+                type="button"
+                className={`dock-review-btn${allEvidenceFound ? " ready" : ""}`}
+                disabled={!allEvidenceFound}
+                onClick={onProceedToReview}
               >
-                <p className="home-review-text">
-                  {allFound
-                    ? "You have found all three clues. You can now review what you discovered and decide how to reply."
-                    : `Explore the apps to find ${
-                        REQUIRED_CLUES.length - foundCount
-                      } more clue${
-                        REQUIRED_CLUES.length - foundCount === 1 ? "" : "s"
-                      } before deciding how to respond.`}
-                </p>
-                <button
-                  type="button"
-                  className="btn-phone-primary"
-                  disabled={!allFound}
-                  onClick={onProceedToReview}
-                >
-                  Review what you found
-                </button>
-              </div>
+                {allEvidenceFound
+                  ? "Review what you found"
+                  : "Explore apps to continue"}
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeApp === "messages" && (
-            <MessagesApp
-              clueFound={discoveredClues.includes("messages")}
-              onDiscoverClue={() => onDiscoverClue("messages")}
-              onBackHome={() => setActiveApp("home")}
-            />
-          )}
+        {activeApp === "messages" && (
+          <MessagesApp
+            threads={levelConfig.messages}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
 
-          {activeApp === "notes" && (
-            <NotesApp
-              onDiscoverClue={() => onDiscoverClue("notes")}
-              onBackHome={() => setActiveApp("home")}
-            />
-          )}
+        {activeApp === "notes" && (
+          <NotesApp
+            notes={levelConfig.notes}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
 
-          {activeApp === "photos" && (
-            <PhotosApp
-              onDiscoverClue={() => onDiscoverClue("photos")}
-              onBackHome={() => setActiveApp("home")}
-            />
-          )}
+        {activeApp === "photos" && (
+          <PhotosApp
+            photos={levelConfig.photos}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
 
-          {activeApp === "calendar" && (
-            <CalendarApp onBackHome={() => setActiveApp("home")} />
-          )}
+        {activeApp === "calendar" && (
+          <CalendarApp
+            events={levelConfig.calendar}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
 
-          {activeApp === "music" && (
-            <MusicApp onBackHome={() => setActiveApp("home")} />
-          )}
+        {activeApp === "music" && (
+          <MusicApp
+            playlistTitle={levelConfig.music.title}
+            playlistSubtitle={levelConfig.music.subtitle}
+            tracks={levelConfig.music.tracks}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
 
+        {activeApp === "mail" && levelConfig.mail && (
+          <MailApp
+            emails={levelConfig.mail}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
+
+        {activeApp === "maps" && levelConfig.maps && (
+          <MapsApp
+            pins={levelConfig.maps}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
+
+        {activeApp === "voicememos" && levelConfig.voicememos && (
+          <VoiceMemosApp
+            memos={levelConfig.voicememos}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
+
+        {activeApp === "files" && levelConfig.files && (
+          <FilesApp
+            files={levelConfig.files}
+            onRecordEvidence={onRecordEvidence}
+            onBackHome={() => setActiveApp("home")}
+          />
+        )}
+
+        {activeApp !== "home" && (
           <nav className="phone-nav-bar" aria-label="Phone navigation">
             <button
               type="button"
               className="nav-home-btn"
               onClick={() => setActiveApp("home")}
-              disabled={activeApp === "home"}
             >
               Home
             </button>
             <button
               type="button"
               className="nav-review-btn"
-              disabled={!allFound}
+              disabled={!allEvidenceFound}
               onClick={onProceedToReview}
             >
-              Review ({foundCount}/3)
+              Review findings
             </button>
           </nav>
-        </div>
-      </section>
+        )}
 
-      <footer className="workspace-footer">
-        <span>
-          {storageAvailable
-            ? "Progress is saved in this browser."
-            : "Storage unavailable: refreshing restarts the case."}
-        </span>
-        <button
-          type="button"
-          className="footer-reset-btn"
-          onClick={onRestart}
-        >
-          Restart case
-        </button>
-      </footer>
-    </div>
+        <div className="home-indicator-strip" aria-hidden="true">
+          <span className="home-indicator-bar" />
+        </div>
+      </div>
+    </section>
   );
 }

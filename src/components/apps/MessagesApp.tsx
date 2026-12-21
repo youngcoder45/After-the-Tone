@@ -1,45 +1,52 @@
 import React, { useState } from "react";
-import { AARAV_MESSAGES } from "@/data/caseData";
+import { MessageThread } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 
 interface MessagesAppProps {
-  clueFound: boolean;
-  onDiscoverClue: () => void;
+  threads: MessageThread[];
+  onRecordEvidence: (evidenceId: string) => void;
   onBackHome: () => void;
 }
 
 export function MessagesApp({
-  clueFound,
-  onDiscoverClue,
+  threads,
+  onRecordEvidence,
   onBackHome,
 }: MessagesAppProps) {
-  const [openThread, setOpenThread] = useState(false);
+  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
+  const activeThread = threads.find((t) => t.id === openThreadId) ?? null;
 
-  const handleOpenAarav = () => {
-    setOpenThread(true);
-    onDiscoverClue();
+  const handleOpenThread = (thread: MessageThread) => {
+    setOpenThreadId(thread.id);
+    if (thread.evidenceId) {
+      onRecordEvidence(thread.evidenceId);
+    }
   };
 
-  if (openThread) {
+  if (activeThread) {
     return (
       <>
         <div className="app-header">
           <button
             type="button"
             className="app-back-btn"
-            onClick={() => setOpenThread(false)}
+            onClick={() => setOpenThreadId(null)}
           >
             <BackArrowIcon />
             Messages
           </button>
-          <h1 className="app-title">Aarav</h1>
+          <h1 className="app-title">{activeThread.contact}</h1>
         </div>
         <div className="screen-body">
-          <div className="thread-list" role="log" aria-label="Conversation with Aarav">
-            {AARAV_MESSAGES.map((msg) => (
+          <div
+            className="thread-list"
+            role="log"
+            aria-label={`Conversation with ${activeThread.contact}`}
+          >
+            {activeThread.messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`msg-bubble ${msg.sender === "Mira" ? "mine" : "theirs"}`}
+                className={`msg-bubble ${msg.isOwner ? "mine" : "theirs"}`}
               >
                 <span className="msg-meta">
                   {msg.sender}, {msg.time}
@@ -48,15 +55,10 @@ export function MessagesApp({
               </div>
             ))}
           </div>
-          <div className="clue-banner" role="status">
-            Clue recorded: Aarav&apos;s messages about the Orion and the blue box.
-          </div>
         </div>
       </>
     );
   }
-
-  const lastMessage = AARAV_MESSAGES[AARAV_MESSAGES.length - 1];
 
   return (
     <>
@@ -69,20 +71,26 @@ export function MessagesApp({
       </div>
       <div className="screen-body">
         <div className="list-stack">
-          <button
-            type="button"
-            className="list-card-btn"
-            onClick={handleOpenAarav}
-          >
-            <div className="list-card-top">
-              <span className="list-card-title">Aarav</span>
-              <span className="list-card-meta">
-                {lastMessage.time}
-                {clueFound ? " (Read)" : " (Unread)"}
-              </span>
-            </div>
-            <p className="list-card-preview">{lastMessage.text}</p>
-          </button>
+          {threads.map((thread) => {
+            const lastMsg = thread.messages[thread.messages.length - 1];
+            return (
+              <button
+                key={thread.id}
+                type="button"
+                className="list-card-btn"
+                onClick={() => handleOpenThread(thread)}
+              >
+                <div className="list-card-top">
+                  <span className="list-card-title">{thread.contact}</span>
+                  <span className="list-card-meta">
+                    {lastMsg.time}
+                    {thread.unread ? " · New" : ""}
+                  </span>
+                </div>
+                <p className="list-card-preview">{lastMsg.text}</p>
+              </button>
+            );
+          })}
         </div>
       </div>
     </>

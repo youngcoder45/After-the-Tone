@@ -1,12 +1,20 @@
 import React from "react";
-import { MUSIC_PLAYLIST } from "@/data/caseData";
+import { PlaylistTrack } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 
 interface MusicAppProps {
+  playlistTitle: string;
+  playlistSubtitle: string;
+  tracks: PlaylistTrack[];
   onBackHome: () => void;
 }
 
-export function MusicApp({ onBackHome }: MusicAppProps) {
+export function MusicApp({
+  playlistTitle,
+  playlistSubtitle,
+  tracks,
+  onBackHome,
+}: MusicAppProps) {
   return (
     <>
       <div className="app-header">
@@ -18,11 +26,11 @@ export function MusicApp({ onBackHome }: MusicAppProps) {
       </div>
       <div className="screen-body">
         <div className="playlist-header">
-          <h2 className="playlist-title">{MUSIC_PLAYLIST.title}</h2>
-          <p className="playlist-sub">{MUSIC_PLAYLIST.subtitle}</p>
+          <h2 className="playlist-title">{playlistTitle}</h2>
+          <p className="playlist-sub">{playlistSubtitle}</p>
         </div>
         <ul className="track-list" aria-label="Saved playlist tracks">
-          {MUSIC_PLAYLIST.tracks.map((track) => (
+          {tracks.map((track) => (
             <li key={track.id} className="track-item">
               <div>
                 <span className="track-title">{track.title}</span>

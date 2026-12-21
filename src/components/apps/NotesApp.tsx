@@ -1,19 +1,24 @@
 import React, { useState } from "react";
-import { NOTES_ENTRIES, NoteEntry } from "@/data/caseData";
+import { NoteEntry } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
 
 interface NotesAppProps {
-  onDiscoverClue: () => void;
+  notes: NoteEntry[];
+  onRecordEvidence: (evidenceId: string) => void;
   onBackHome: () => void;
 }
 
-export function NotesApp({ onDiscoverClue, onBackHome }: NotesAppProps) {
+export function NotesApp({
+  notes,
+  onRecordEvidence,
+  onBackHome,
+}: NotesAppProps) {
   const [selectedNote, setSelectedNote] = useState<NoteEntry | null>(null);
 
   const handleOpenNote = (note: NoteEntry) => {
     setSelectedNote(note);
-    if (note.isClue) {
-      onDiscoverClue();
+    if (note.evidenceId) {
+      onRecordEvidence(note.evidenceId);
     }
   };
 
@@ -41,11 +46,6 @@ export function NotesApp({ onDiscoverClue, onBackHome }: NotesAppProps) {
               ))}
             </div>
           </article>
-          {selectedNote.isClue && (
-            <div className="clue-banner" role="status">
-              Clue recorded: Mira&apos;s fallback plan to meet Leela at the café.
-            </div>
-          )}
         </div>
       </>
     );
@@ -62,7 +62,7 @@ export function NotesApp({ onDiscoverClue, onBackHome }: NotesAppProps) {
       </div>
       <div className="screen-body">
         <div className="list-stack">
-          {NOTES_ENTRIES.map((note) => (
+          {notes.map((note) => (
             <button
               key={note.id}
               type="button"

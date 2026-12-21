@@ -1,7 +1,9 @@
 import React from "react";
-import { ENDINGS } from "@/data/caseData";
+import { LevelConfig, LevelNumber } from "@/data/levelsData";
+import { formatDuration } from "@/lib/gameState";
 
 interface IntroScreenProps {
+  levelConfig: LevelConfig;
   hasSavedProgress: boolean;
   storageAvailable: boolean;
   onStart: () => void;
@@ -9,6 +11,7 @@ interface IntroScreenProps {
 }
 
 export function IntroScreen({
+  levelConfig,
   hasSavedProgress,
   storageAvailable,
   onStart,
@@ -16,19 +19,12 @@ export function IntroScreen({
 }: IntroScreenProps) {
   return (
     <main className="story-card">
-      <p className="story-kicker">Interactive Mystery</p>
-      <h1 className="story-title">After the Tone</h1>
+      <p className="story-kicker">{levelConfig.introKicker}</p>
+      <h2 className="story-title">{levelConfig.title}</h2>
       <div className="story-prose">
-        <p>
-          It is late evening on a nearly empty commuter train. On the seat
-          across from you sits an unlocked phone with a muted blue case.
-        </p>
-        <p>
-          The screen wakes to a missed message. Its owner, photographer Mira
-          Sen, appears to have left the phone behind on purpose. Explore her
-          apps to understand why she disappeared from contact before deciding
-          how to answer the person looking for her.
-        </p>
+        {levelConfig.introParagraphs.map((paragraph, idx) => (
+          <p key={idx}>{paragraph}</p>
+        ))}
       </div>
       {!storageAvailable && (
         <p className="story-note">
@@ -38,11 +34,11 @@ export function IntroScreen({
       )}
       <div className="story-actions">
         <button type="button" className="btn-primary" onClick={onStart}>
-          {hasSavedProgress ? "Start new case" : "Pick up the phone"}
+          {hasSavedProgress ? "Start case fresh" : "Pick up the phone"}
         </button>
         {hasSavedProgress && onResume && (
           <button type="button" className="btn-secondary" onClick={onResume}>
-            Resume previous case
+            Resume case
           </button>
         )}
       </div>
@@ -51,51 +47,38 @@ export function IntroScreen({
 }
 
 interface ReviewScreenProps {
+  levelConfig: LevelConfig;
   onBackToPhone: () => void;
   onChoose: (choice: "A" | "B") => void;
 }
 
-export function ReviewScreen({ onBackToPhone, onChoose }: ReviewScreenProps) {
+export function ReviewScreen({
+  levelConfig,
+  onBackToPhone,
+  onChoose,
+}: ReviewScreenProps) {
   return (
     <main className="story-card">
-      <p className="story-kicker">Case Review</p>
-      <h1 className="story-title">What you found</h1>
+      <p className="story-kicker">{levelConfig.caseCode} · Review</p>
+      <h2 className="story-title">What you found</h2>
       <div className="story-prose">
         <p>
-          Before replying to Aarav, you review the three pieces of evidence
-          from Mira&apos;s phone:
+          Before deciding how to respond, you review the key evidence from{" "}
+          {levelConfig.owner}&apos;s phone:
         </p>
       </div>
 
       <ul className="evidence-list" aria-label="Discovered evidence summary">
-        <li className="evidence-item">
-          <span className="evidence-source">Messages with Aarav</span>
-          <p className="evidence-fact">
-            A demolition notice was posted for the Orion cinema on Friday. Mira
-            planned to retrieve photographs from the projection room tonight and
-            asked Aarav not to tell anyone yet. Aarav is now waiting outside
-            with her phone going to voicemail.
-          </p>
-        </li>
-        <li className="evidence-item">
-          <span className="evidence-source">Photo: Negatives — Projection Room</span>
-          <p className="evidence-fact">
-            Mira documented a blue archival box labeled &quot;Negatives —
-            Projection Room&quot; stored on a shelf inside the cinema.
-          </p>
-        </li>
-        <li className="evidence-item">
-          <span className="evidence-source">Note: If the room is open</span>
-          <p className="evidence-fact">
-            Mira wrote that if the projection room had already been opened, she
-            would leave her phone on the train, meet Leela at the café, and
-            hold off on sending the negatives until she knew who entered.
-          </p>
-        </li>
+        {levelConfig.reviewSummary.map((item, idx) => (
+          <li key={idx} className="evidence-item">
+            <span className="evidence-source">{item.source}</span>
+            <p className="evidence-fact">{item.fact}</p>
+          </li>
+        ))}
       </ul>
 
       <div className="story-prose">
-        <p>Aarav is still waiting for a reply. What do you send?</p>
+        <p>{levelConfig.reviewPrompt}</p>
       </div>
 
       <div className="choice-group">
@@ -105,7 +88,9 @@ export function ReviewScreen({ onBackToPhone, onChoose }: ReviewScreenProps) {
           onClick={() => onChoose("A")}
         >
           <span className="choice-tag">Option A</span>
-          <span className="choice-text">{ENDINGS.A.choiceLabel}</span>
+          <span className="choice-text">
+            {levelConfig.endings.A.choiceLabel}
+          </span>
         </button>
         <button
           type="button"
@@ -113,7 +98,9 @@ export function ReviewScreen({ onBackToPhone, onChoose }: ReviewScreenProps) {
           onClick={() => onChoose("B")}
         >
           <span className="choice-tag">Option B</span>
-          <span className="choice-text">{ENDINGS.B.choiceLabel}</span>
+          <span className="choice-text">
+            {levelConfig.endings.B.choiceLabel}
+          </span>
         </button>
       </div>
 
@@ -127,25 +114,55 @@ export function ReviewScreen({ onBackToPhone, onChoose }: ReviewScreenProps) {
 }
 
 interface EndingScreenProps {
+  levelConfig: LevelConfig;
   choice: "A" | "B";
+  elapsedSeconds: number;
+  hintsUsed: number;
   onRestart: () => void;
+  onNextLevel?: (nextLevel: LevelNumber) => void;
 }
 
-export function EndingScreen({ choice, onRestart }: EndingScreenProps) {
-  const ending = ENDINGS[choice];
+export function EndingScreen({
+  levelConfig,
+  choice,
+  elapsedSeconds,
+  hintsUsed,
+  onRestart,
+  onNextLevel,
+}: EndingScreenProps) {
+  const ending = levelConfig.endings[choice];
+  const nextLevel =
+    levelConfig.level < 3
+      ? ((levelConfig.level + 1) as LevelNumber)
+      : null;
 
   return (
     <main className="story-card">
-      <p className="story-kicker">Resolution</p>
-      <h1 className="story-title">{ending.heading}</h1>
+      <p className="story-kicker">{levelConfig.caseCode} · Resolution</p>
+      <h2 className="story-title">{ending.heading}</h2>
       <div className="story-prose">
         {ending.paragraphs.map((paragraph, index) => (
           <p key={index}>{paragraph}</p>
         ))}
       </div>
+
+      <div className="ending-stats-row">
+        <span>Time taken: {formatDuration(elapsedSeconds)}</span>
+        <span>Hints used: {hintsUsed}</span>
+      </div>
+
       <div className="story-actions">
-        <button type="button" className="btn-primary" onClick={onRestart}>
-          Restart case
+        {nextLevel && onNextLevel && (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => onNextLevel(nextLevel)}
+          >
+            Continue to Case 0{nextLevel}
+          </button>
+        )}
+        <button type="button" className="btn-secondary" onClick={onRestart}>
+          Replay {levelConfig.caseCode}
         </button>
       </div>
     </main>
