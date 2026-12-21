@@ -181,6 +181,131 @@ export interface LevelConfig {
   endings: Record<"A" | "B", EndingContent>;
 }
 
+function truncateSnippet(text: string, max = 130): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trimEnd()}…`;
+}
+
+const EXTRA_CARD_POSITIONS = [
+  { x: 32, y: 36 },
+  { x: 60, y: 38 },
+  { x: 8, y: 68 },
+  { x: 36, y: 70 },
+  { x: 58, y: 68 },
+  { x: 18, y: 38 },
+  { x: 44, y: 34 },
+  { x: 60, y: 8 },
+  { x: 8, y: 38 },
+];
+
+// Every item in every app can be pinned with the Highlighter. Catalog entries
+// from the level data keep their hand-written text; all other items get a card
+// generated from their own content.
+export function getClueCatalog(levelConfig: LevelConfig): PinCardTemplate[] {
+  const cards: PinCardTemplate[] = [...levelConfig.pinCatalog];
+  const seen = new Set(cards.map((card) => card.id));
+  let extraIndex = 0;
+
+  const addCard = (
+    card: Omit<PinCardTemplate, "defaultX" | "defaultY" | "isRequired">
+  ) => {
+    if (seen.has(card.id)) return;
+    const pos = EXTRA_CARD_POSITIONS[extraIndex % EXTRA_CARD_POSITIONS.length];
+    extraIndex += 1;
+    seen.add(card.id);
+    cards.push({
+      ...card,
+      defaultX: pos.x,
+      defaultY: pos.y,
+      isRequired: false,
+    });
+  };
+
+  levelConfig.messages.forEach((thread) => {
+    const last = thread.messages[thread.messages.length - 1];
+    addCard({
+      id: thread.evidenceId ?? thread.id,
+      title: `${thread.contact} thread`,
+      source: "Messages",
+      snippet: truncateSnippet(last?.text ?? ""),
+      kind: "index",
+    });
+  });
+
+  levelConfig.notes.forEach((note) => {
+    addCard({
+      id: note.evidenceId ?? note.id,
+      title: note.title,
+      source: "Notes",
+      snippet: truncateSnippet(note.body[0] ?? ""),
+      kind: "sticky",
+    });
+  });
+
+  levelConfig.photos.forEach((photo) => {
+    addCard({
+      id: photo.evidenceId ?? photo.id,
+      title: photo.title,
+      source: "Photos",
+      snippet: truncateSnippet(photo.caption),
+      kind: "polaroid",
+    });
+  });
+
+  levelConfig.calendar.forEach((event) => {
+    addCard({
+      id: event.evidenceId ?? event.id,
+      title: event.title,
+      source: "Calendar",
+      snippet: truncateSnippet(`${event.timeRange} · ${event.note}`),
+      kind: "clipping",
+    });
+  });
+
+  (levelConfig.mail ?? []).forEach((mail) => {
+    addCard({
+      id: mail.evidenceId ?? mail.id,
+      title: mail.subject,
+      source: "Mail",
+      snippet: truncateSnippet(mail.preview),
+      kind: "clipping",
+    });
+  });
+
+  (levelConfig.maps ?? []).forEach((pin) => {
+    addCard({
+      id: pin.evidenceId ?? pin.id,
+      title: pin.name,
+      source: "Maps",
+      snippet: truncateSnippet(pin.note),
+      kind: "index",
+    });
+  });
+
+  (levelConfig.voicememos ?? []).forEach((memo) => {
+    addCard({
+      id: memo.evidenceId ?? memo.id,
+      title: memo.title,
+      source: "Voice Memos",
+      snippet: truncateSnippet(memo.segments[0]?.text ?? ""),
+      kind: "clipping",
+    });
+  });
+
+  (levelConfig.files ?? []).forEach((file) => {
+    addCard({
+      id: file.evidenceId ?? file.id,
+      title: file.filename,
+      source: "Files",
+      snippet: truncateSnippet(file.summary),
+      kind: "index",
+    });
+  });
+
+  return cards;
+}
+
 export const APP_META: Record<
   Exclude<AppId, "home">,
   { label: string; iconPath: string }

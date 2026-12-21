@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { LEVELS, LevelNumber, ToolMode } from "@/data/levelsData";
 import {
   INITIAL_GAME_STATE,
@@ -10,11 +10,18 @@ import {
   clearGameState,
   createEmptyLevelProgress,
   formatDuration,
-  hasAllEvidenceForLevel,
+  isReviewReadyForLevel,
   loadSavedState,
   saveGameState,
 } from "@/lib/gameState";
-import { playTapSound, playUnlockSound } from "@/lib/soundEffects";
+import {
+  playPinSound,
+  playTapSound,
+  playUnlockSound,
+  startAmbientMusic,
+  stopAmbientMusic,
+  unlockAmbientMusic,
+} from "@/lib/soundEffects";
 import { NewspaperIntro } from "@/components/NewspaperIntro";
 import { Pinboard } from "@/components/Pinboard";
 import { PhoneShell } from "@/components/PhoneShell";
@@ -23,37 +30,82 @@ import { HintWidget } from "@/components/HintWidget";
 
 const LEVEL_NUMBERS: LevelNumber[] = [1, 2, 3];
 
+const DUST_MOTES = Array.from({ length: 14 }, (_, idx) => ({
+  left: `${(idx * 7.3 + 4) % 96}%`,
+  top: `${(idx * 13.7 + 12) % 88}%`,
+  size: idx % 3 === 0 ? 3 : 2,
+  delay: `${(idx * 1.9) % 14}s`,
+  duration: `${16 + (idx % 5) * 4}s`,
+}));
+
 export default function HomePage() {
   const [state, setState] = useState<MultiLevelGameState>(INITIAL_GAME_STATE);
   const [toolMode, setToolMode] = useState<ToolMode>("cursor");
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [hydrated, setHydrated] = useState(false);
+  const stateRef = useRef(state);
 
   useEffect(() => {
     const { state: loaded, storageAvailable: available } = loadSavedState();
     setState(loaded);
+    stateRef.current = loaded;
     setStorageAvailable(available);
     setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Ambient music starts on the first user gesture because browsers block
+  // audio until then. Turning sound off fades the music out.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!state.soundEnabled) {
+      stopAmbientMusic();
+      return;
+    }
+    const handleGesture = () => unlockAmbientMusic(true);
+    window.addEventListener("pointerdown", handleGesture, { once: true });
+    window.addEventListener("keydown", handleGesture, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", handleGesture);
+      window.removeEventListener("keydown", handleGesture);
+    };
+  }, [hydrated, state.soundEnabled]);
+
+  // Flush progress when the tab closes or is hidden.
+  useEffect(() => {
+    const flush = () => {
+      saveGameState(stateRef.current);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, []);
 
   const activeLevel = state.currentLevel;
   const levelConfig = LEVELS[activeLevel];
   const levelProgress = state.levels[activeLevel];
 
+  // The case clock only runs while the phone is in the player's hands.
   useEffect(() => {
-    if (!hydrated) return;
-    if (levelProgress.phase !== "phone" && levelProgress.phase !== "review") {
-      return;
-    }
+    if (!hydrated || levelProgress.phase !== "phone") return;
 
     const interval = window.setInterval(() => {
       setState((prev) => {
         const lvl = prev.currentLevel;
         const curr = prev.levels[lvl];
-        if (curr.phase !== "phone" && curr.phase !== "review") {
+        if (curr.phase !== "phone") {
           return prev;
         }
-        const next: MultiLevelGameState = {
+        return {
           ...prev,
           levels: {
             ...prev.levels,
@@ -63,15 +115,22 @@ export default function HomePage() {
             },
           },
         };
-        if (next.levels[lvl].elapsedSeconds % 5 === 0) {
-          saveGameState(next);
-        }
-        return next;
       });
     }, 1000);
 
     return () => window.clearInterval(interval);
   }, [hydrated, levelProgress.phase]);
+
+  // Periodic autosave without side effects inside the state updater.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (
+      levelProgress.elapsedSeconds > 0 &&
+      levelProgress.elapsedSeconds % 5 === 0
+    ) {
+      saveGameState(state);
+    }
+  }, [hydrated, state, levelProgress.elapsedSeconds]);
 
   const persistState = (next: MultiLevelGameState) => {
     setState(next);
@@ -140,30 +199,29 @@ export default function HomePage() {
   };
 
   const handleRecordEvidence = (evidenceId: string) => {
-    setState((prev) => {
-      const lvl = prev.currentLevel;
-      const curr = prev.levels[lvl];
-      const nextEvidence = addEvidence(curr.discoveredEvidence, evidenceId);
-      if (nextEvidence === curr.discoveredEvidence) {
-        return prev;
-      }
-      if (hasAllEvidenceForLevel(lvl, nextEvidence)) {
-        playUnlockSound(prev.soundEnabled);
-      } else {
-        playTapSound(prev.soundEnabled);
-      }
-      const next: MultiLevelGameState = {
-        ...prev,
-        levels: {
-          ...prev.levels,
-          [lvl]: {
-            ...curr,
-            discoveredEvidence: nextEvidence,
-          },
+    const curr = state.levels[state.currentLevel];
+    const nextEvidence = addEvidence(curr.discoveredEvidence, evidenceId);
+    if (nextEvidence === curr.discoveredEvidence) return;
+    if (
+      isReviewReadyForLevel(
+        state.currentLevel,
+        nextEvidence,
+        curr.pinConnections
+      )
+    ) {
+      playUnlockSound(state.soundEnabled);
+    } else {
+      playPinSound(state.soundEnabled);
+    }
+    persistState({
+      ...state,
+      levels: {
+        ...state.levels,
+        [state.currentLevel]: {
+          ...curr,
+          discoveredEvidence: nextEvidence,
         },
-      };
-      saveGameState(next);
-      return next;
+      },
     });
   };
 
@@ -174,17 +232,32 @@ export default function HomePage() {
         (c.from === toId && c.to === fromId)
     );
     if (exists) return;
-    playTapSound(state.soundEnabled);
+    const nextConnections = [
+      ...levelProgress.pinConnections,
+      { from: fromId, to: toId },
+    ];
+    const wasReady = isReviewReadyForLevel(
+      activeLevel,
+      levelProgress.discoveredEvidence,
+      levelProgress.pinConnections
+    );
+    const nowReady = isReviewReadyForLevel(
+      activeLevel,
+      levelProgress.discoveredEvidence,
+      nextConnections
+    );
+    if (nowReady && !wasReady) {
+      playUnlockSound(state.soundEnabled);
+    } else {
+      playTapSound(state.soundEnabled);
+    }
     persistState({
       ...state,
       levels: {
         ...state.levels,
         [activeLevel]: {
           ...levelProgress,
-          pinConnections: [
-            ...levelProgress.pinConnections,
-            { from: fromId, to: toId },
-          ],
+          pinConnections: nextConnections,
         },
       },
     });
@@ -222,7 +295,11 @@ export default function HomePage() {
 
   const handleProceedToReview = () => {
     if (
-      !hasAllEvidenceForLevel(activeLevel, levelProgress.discoveredEvidence)
+      !isReviewReadyForLevel(
+        activeLevel,
+        levelProgress.discoveredEvidence,
+        levelProgress.pinConnections
+      )
     ) {
       return;
     }
@@ -284,9 +361,10 @@ export default function HomePage() {
   const requiredFoundCount = levelConfig.requiredEvidenceIds.filter((id) =>
     levelProgress.discoveredEvidence.includes(id)
   ).length;
-  const allEvidenceFound = hasAllEvidenceForLevel(
+  const reviewReady = isReviewReadyForLevel(
     activeLevel,
-    levelProgress.discoveredEvidence
+    levelProgress.discoveredEvidence,
+    levelProgress.pinConnections
   );
   const hasSavedProgressForCurrent =
     levelProgress.discoveredEvidence.length > 0 ||
@@ -294,10 +372,23 @@ export default function HomePage() {
 
   if (!hydrated) {
     return (
-      <div
-        className="game-backdrop"
-        style={{ backgroundImage: "url('/images/desk-backdrop.svg')" }}
-      >
+      <div className="game-backdrop">
+        <div className="ambient-dust" aria-hidden="true">
+          {DUST_MOTES.map((mote, idx) => (
+            <span
+              key={idx}
+              className="ambient-mote"
+              style={{
+                left: mote.left,
+                top: mote.top,
+                width: `${mote.size}px`,
+                height: `${mote.size}px`,
+                animationDelay: mote.delay,
+                animationDuration: mote.duration,
+              }}
+            />
+          ))}
+        </div>
         <div className="site-shell">
           <header className="site-header">
             <h1 className="site-title">After the Tone</h1>
@@ -308,10 +399,23 @@ export default function HomePage() {
   }
 
   return (
-    <div
-      className="game-backdrop"
-      style={{ backgroundImage: "url('/images/desk-backdrop.svg')" }}
-    >
+    <div className="game-backdrop">
+      <div className="ambient-dust" aria-hidden="true">
+        {DUST_MOTES.map((mote, idx) => (
+          <span
+            key={idx}
+            className="ambient-mote"
+            style={{
+              left: mote.left,
+              top: mote.top,
+              width: `${mote.size}px`,
+              height: `${mote.size}px`,
+              animationDelay: mote.delay,
+              animationDuration: mote.duration,
+            }}
+          />
+        ))}
+      </div>
       <div className="site-shell">
         <header className="site-header">
           <div className="site-brand">
@@ -353,12 +457,24 @@ export default function HomePage() {
               type="button"
               className="sound-toggle-btn"
               aria-pressed={state.soundEnabled}
-              onClick={() =>
+              aria-label={
+                state.soundEnabled
+                  ? "Sound on: ambient music and effects. Click to mute."
+                  : "Sound off. Click to enable ambient music and effects."
+              }
+              onClick={() => {
+                const nextEnabled = !state.soundEnabled;
+                if (nextEnabled) {
+                  startAmbientMusic(true);
+                  playTapSound(true);
+                } else {
+                  stopAmbientMusic();
+                }
                 persistState({
                   ...state,
-                  soundEnabled: !state.soundEnabled,
-                })
-              }
+                  soundEnabled: nextEnabled,
+                });
+              }}
             >
               {state.soundEnabled ? "Sound: On" : "Sound: Off"}
             </button>
@@ -432,22 +548,18 @@ export default function HomePage() {
               </span>
             </div>
             <div className="mini-stat">
+              <span className="stat-label">Apps</span>
+              <span className="stat-value">
+                {levelProgress.appsOpenedCount} / {levelConfig.apps.length}
+              </span>
+            </div>
+            <div className="mini-stat">
               <span className="stat-label">Solved</span>
               <span className="stat-value">{casesSolved} / 3</span>
             </div>
           </div>
 
           <div className="command-actions">
-            {levelProgress.phase === "phone" && (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={!allEvidenceFound}
-                onClick={handleProceedToReview}
-              >
-                Review & Submit
-              </button>
-            )}
             {levelProgress.phase !== "intro" && (
               <button
                 type="button"
@@ -496,14 +608,38 @@ export default function HomePage() {
                 levelConfig={levelConfig}
                 toolMode={toolMode}
                 discoveredEvidence={levelProgress.discoveredEvidence}
-                allEvidenceFound={allEvidenceFound}
                 onAppOpened={handleAppOpened}
                 onTapSound={() => playTapSound(state.soundEnabled)}
                 onRecordEvidence={handleRecordEvidence}
-                onProceedToReview={handleProceedToReview}
               />
             </div>
           </div>
+        )}
+
+        {levelProgress.phase === "phone" && (
+          <section className="desk-review-bar" aria-label="Case review">
+            <div className="review-bar-text">
+              <span className="review-bar-kicker">
+                {levelConfig.caseCode} · Review
+              </span>
+              <p className="review-bar-status">
+                {reviewReady
+                  ? "All key clues are pinned and linked. Review the evidence and submit your conclusion."
+                  : requiredFoundCount <
+                    levelConfig.requiredEvidenceIds.length
+                  ? `Pin all key clues with the Highlighter (${requiredFoundCount} / ${levelConfig.requiredEvidenceIds.length}).`
+                  : "Connect every key clue on the board with the Red Marker to unlock review."}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-primary review-bar-btn"
+              disabled={!reviewReady}
+              onClick={handleProceedToReview}
+            >
+              Review & Submit
+            </button>
+          </section>
         )}
 
         {levelProgress.phase === "review" && (

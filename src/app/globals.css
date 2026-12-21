@@ -70,15 +70,97 @@ button:active:not(:disabled) {
 
 /* Detective Desk Backdrop */
 .game-backdrop {
+  position: relative;
   min-height: 100dvh;
   background-color: var(--backdrop-bg);
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+/* Animated PNG backdrop: slow camera drift plus a gentle lamp flicker. */
+.game-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: -3%;
+  z-index: -2;
+  background-image: url("/images/desk-backdrop.png");
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
+  animation: ambientDrift 38s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.game-backdrop::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: rgba(9, 13, 20, 0.34);
+  animation: ambientLamp 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ambient-dust {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-mote {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(236, 224, 198, 0.55);
+  opacity: 0;
+  animation-name: moteFloat;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes ambientDrift {
+  from {
+    transform: scale(1.01) translate3d(-0.4%, -0.3%, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(0.6%, 0.4%, 0);
+  }
+}
+
+@keyframes ambientLamp {
+  0%,
+  100% {
+    background-color: rgba(9, 13, 20, 0.32);
+  }
+  45% {
+    background-color: rgba(9, 13, 20, 0.38);
+  }
+  55% {
+    background-color: rgba(9, 13, 20, 0.31);
+  }
+}
+
+@keyframes moteFloat {
+  0% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.5;
+  }
+  80% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate3d(42px, -130px, 0);
+    opacity: 0;
+  }
 }
 
 /* Website Shell */
 .site-shell {
+  position: relative;
+  z-index: 1;
   min-height: 100dvh;
   max-width: 1220px;
   margin: 0 auto;
@@ -609,6 +691,7 @@ button:active:not(:disabled) {
   position: absolute;
   width: 34%;
   min-width: 168px;
+  touch-action: none;
   padding: 18px 12px 12px;
   border: 1px solid rgba(0, 0, 0, 0.16);
   border-radius: 3px;
@@ -707,6 +790,7 @@ button:active:not(:disabled) {
 }
 
 .story-card {
+  position: relative;
   width: 100%;
   max-width: 600px;
   background-color: rgba(22, 31, 43, 0.96);
@@ -715,6 +799,31 @@ button:active:not(:disabled) {
   padding: 32px 28px;
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.48);
   animation: fadeSlideUp 220ms ease-out;
+}
+
+.ending-stamp {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  padding: 3px 9px;
+  border: 1.5px solid #e27873;
+  border-radius: 3px;
+  color: #e27873;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(4deg);
+  opacity: 0.85;
+}
+
+@media (max-width: 520px) {
+  .ending-stamp {
+    position: static;
+    display: inline-block;
+    margin-bottom: 10px;
+    transform: none;
+  }
 }
 
 .story-kicker {
@@ -928,6 +1037,60 @@ button:active:not(:disabled) {
 
 .is-highlighted-dark {
   box-shadow: 0 0 0 2px #f0cf5b !important;
+}
+
+.clue-target {
+  position: relative;
+}
+
+.clue-pin-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+
+.clue-pin-badge.dark {
+  background-color: #f0cf5b;
+  color: #1b1e23;
+}
+
+.list-card-btn.clue-target {
+  position: relative;
+}
+
+.unread-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.msg-pin-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.msg-pin-btn:hover {
+  background-color: var(--accent-hover);
 }
 
 .hw-btn {
@@ -2254,6 +2417,12 @@ button:active:not(:disabled) {
 @media (max-width: 520px) {
   .site-shell {
     padding: 12px 12px 84px;
+  }
+
+  .game-backdrop::before,
+  .game-backdrop::after,
+  .ambient-dust {
+    position: absolute;
   }
 
   .phone-device {

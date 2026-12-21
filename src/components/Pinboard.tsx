@@ -1,6 +1,10 @@
-import React, { useRef, useState } from "react";
-import { LevelConfig, ToolMode } from "@/data/levelsData";
-import { PinConnection, PinPosition } from "@/lib/gameState";
+import React, { useEffect, useRef, useState } from "react";
+import { LevelConfig, ToolMode, getClueCatalog } from "@/data/levelsData";
+import {
+  PinConnection,
+  PinPosition,
+  isReviewReadyForLevel,
+} from "@/lib/gameState";
 
 interface PinboardProps {
   levelConfig: LevelConfig;
@@ -27,8 +31,25 @@ export function Pinboard({
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
-  const pinnedCards = levelConfig.pinCatalog.filter((card) =>
+  // Drop a half-finished marker line when the player changes tools.
+  useEffect(() => {
+    if (toolMode !== "marker") {
+      setSelectedPinId(null);
+    }
+  }, [toolMode]);
+
+  const clueCatalog = getClueCatalog(levelConfig);
+  const pinnedCards = clueCatalog.filter((card) =>
     discoveredEvidence.includes(card.id)
+  );
+
+  const allRequiredPinned = levelConfig.requiredEvidenceIds.every((id) =>
+    discoveredEvidence.includes(id)
+  );
+  const reviewReady = isReviewReadyForLevel(
+    levelConfig.level,
+    discoveredEvidence,
+    pinConnections
   );
 
   const getPosition = (cardId: string, fallbackX: number, fallbackY: number): PinPosition => {
@@ -82,6 +103,10 @@ export function Pinboard({
               ? selectedPinId
                 ? "Select a second pin to draw a red marker line"
                 : "Red Marker active: click two pinned cards to connect them"
+              : reviewReady
+              ? `${pinnedCards.length} pinned · All key clues connected, review unlocked`
+              : allRequiredPinned
+              ? `${pinnedCards.length} pinned · Connect every key clue with the Red Marker to unlock review`
               : `${pinnedCards.length} pinned · Drag cards to organize`}
           </span>
         </div>
@@ -102,7 +127,7 @@ export function Pinboard({
       <div
         ref={boardRef}
         className="pinboard-surface"
-        style={{ backgroundImage: "url('/images/corkboard.svg')" }}
+        style={{ backgroundImage: "url('/images/corkboard.png')" }}
       >
         {/* Red Marker / String SVG Layer */}
         <svg
@@ -141,8 +166,8 @@ export function Pinboard({
             <p className="pinboard-empty-title">Board Empty</p>
             <p className="pinboard-empty-body">
               Switch to the <strong>Highlighter</strong> tool at the top, then
-              click suspicious messages, notes, photos, or documents inside the
-              phone to pin them here.
+              click any message, note, photo, or document inside the phone to
+              pin it here.
             </p>
           </div>
         ) : (
@@ -161,6 +186,8 @@ export function Pinboard({
                 onPointerDown={(e) => handlePointerDown(e, card.id)}
                 onPointerMove={(e) => handlePointerMove(e, card.id)}
                 onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onLostPointerCapture={handlePointerUp}
               >
                 <span className="pushpin-head" aria-hidden="true" />
                 <span className="pinned-card-source">{card.source}</span>

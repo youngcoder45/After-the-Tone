@@ -1,4 +1,4 @@
-import { LEVELS, LevelNumber } from "@/data/levelsData";
+import { LEVELS, LevelNumber, getClueCatalog } from "@/data/levelsData";
 
 export type GamePhase = "intro" | "phone" | "review" | "ending";
 export type EndingChoice = "A" | "B" | null;
@@ -67,6 +67,20 @@ export function hasAllEvidenceForLevel(
   return required.every((id) => discovered.includes(id));
 }
 
+// Review unlocks only when all key clues are pinned and every key clue has at
+// least one Red Marker line on the board.
+export function isReviewReadyForLevel(
+  level: LevelNumber,
+  discovered: string[],
+  connections: PinConnection[]
+): boolean {
+  if (!hasAllEvidenceForLevel(level, discovered)) return false;
+  const required = LEVELS[level].requiredEvidenceIds;
+  return required.every((id) =>
+    connections.some((conn) => conn.from === id || conn.to === id)
+  );
+}
+
 export function addEvidence(discovered: string[], evidenceId: string): string[] {
   if (discovered.includes(evidenceId)) {
     return discovered;
@@ -118,7 +132,7 @@ export function loadSavedState(): {
           ? rawLvl.phase
           : "intro";
 
-      const allowedIds = LEVELS[lvl].pinCatalog.map((p) => p.id);
+      const allowedIds = getClueCatalog(LEVELS[lvl]).map((p) => p.id);
       const validEvidence = Array.isArray(rawLvl.discoveredEvidence)
         ? Array.from(
             new Set(
@@ -150,8 +164,12 @@ export function loadSavedState(): {
           ? rawLvl.endingChoice
           : null;
 
+      // An ending phase without a saved choice would render a blank stage.
+      const safePhase: GamePhase =
+        validPhase === "ending" && !validChoice ? "phone" : validPhase;
+
       return {
-        phase: validPhase,
+        phase: safePhase,
         discoveredEvidence: validEvidence,
         pinConnections: validConnections,
         pinPositions: validPositions,

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ToolMode, VoiceMemoEntry } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
 
 interface VoiceMemosAppProps {
   memos: VoiceMemoEntry[];
@@ -26,12 +27,15 @@ export function VoiceMemosApp({
   const [activeSegmentIdx, setActiveSegmentIdx] = useState(0);
 
   if (selectedMemo) {
-    const isHighlighted = Boolean(
-      selectedMemo.evidenceId &&
-        discoveredEvidence.includes(selectedMemo.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(selectedMemo.evidenceId);
+    const clueId = selectedMemo.evidenceId ?? selectedMemo.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
+
+    const handlePin = () => {
+      if (canHighlight) {
+        onRecordEvidence(clueId);
+      }
+    };
 
     return (
       <div className="app-view-enter">
@@ -66,15 +70,16 @@ export function VoiceMemosApp({
             {selectedMemo.recordedAt} · {selectedMemo.duration} · Transcript
           </p>
           <div
-            className={`vm-transcript-stack${
+            className={`vm-transcript-stack clue-target${
               canHighlight ? " highlight-target" : ""
             }${isHighlighted ? " is-highlighted-dark" : ""}`}
-            onClick={() => {
-              if (canHighlight && selectedMemo.evidenceId) {
-                onRecordEvidence(selectedMemo.evidenceId);
-              }
-            }}
+            role={canHighlight ? "button" : undefined}
+            tabIndex={canHighlight ? 0 : undefined}
+            aria-label={canHighlight ? `Pin recording: ${selectedMemo.title}` : undefined}
+            onClick={handlePin}
+            onKeyDown={canHighlight ? (e) => clueKeyDown(e, handlePin) : undefined}
           >
+            {isHighlighted && <CluePinBadge dark />}
             {selectedMemo.segments.map((seg, idx) => (
               <button
                 key={idx}

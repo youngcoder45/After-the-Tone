@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MailEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
 
 interface MailAppProps {
   emails: MailEntry[];
@@ -20,12 +21,15 @@ export function MailApp({
   const [selectedMail, setSelectedMail] = useState<MailEntry | null>(null);
 
   if (selectedMail) {
-    const isHighlighted = Boolean(
-      selectedMail.evidenceId &&
-        discoveredEvidence.includes(selectedMail.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(selectedMail.evidenceId);
+    const clueId = selectedMail.evidenceId ?? selectedMail.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
+
+    const handlePin = () => {
+      if (canHighlight) {
+        onRecordEvidence(clueId);
+      }
+    };
 
     return (
       <div className="app-view-enter">
@@ -42,15 +46,16 @@ export function MailApp({
         </div>
         <div className="screen-body">
           <article
-            className={`mail-reader-card${
+            className={`mail-reader-card clue-target${
               canHighlight ? " highlight-target" : ""
             }${isHighlighted ? " is-highlighted" : ""}`}
-            onClick={() => {
-              if (canHighlight && selectedMail.evidenceId) {
-                onRecordEvidence(selectedMail.evidenceId);
-              }
-            }}
+            role={canHighlight ? "button" : undefined}
+            tabIndex={canHighlight ? 0 : undefined}
+            aria-label={canHighlight ? `Pin email: ${selectedMail.subject}` : undefined}
+            onClick={handlePin}
+            onKeyDown={canHighlight ? (e) => clueKeyDown(e, handlePin) : undefined}
           >
+            {isHighlighted && <CluePinBadge />}
             <h2 className="mail-reader-subject">{selectedMail.subject}</h2>
             <div className="mail-reader-meta">
               <div>

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FileEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
 
 interface FilesAppProps {
   files: FileEntry[];
@@ -20,12 +21,15 @@ export function FilesApp({
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
 
   if (selectedFile) {
-    const isHighlighted = Boolean(
-      selectedFile.evidenceId &&
-        discoveredEvidence.includes(selectedFile.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(selectedFile.evidenceId);
+    const clueId = selectedFile.evidenceId ?? selectedFile.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
+
+    const handlePin = () => {
+      if (canHighlight) {
+        onRecordEvidence(clueId);
+      }
+    };
 
     return (
       <div className="app-view-enter">
@@ -42,15 +46,16 @@ export function FilesApp({
         </div>
         <div className="screen-body files-viewer-bg">
           <article
-            className={`pdf-page-sheet${
+            className={`pdf-page-sheet clue-target${
               canHighlight ? " highlight-target" : ""
             }${isHighlighted ? " is-highlighted" : ""}`}
-            onClick={() => {
-              if (canHighlight && selectedFile.evidenceId) {
-                onRecordEvidence(selectedFile.evidenceId);
-              }
-            }}
+            role={canHighlight ? "button" : undefined}
+            tabIndex={canHighlight ? 0 : undefined}
+            aria-label={canHighlight ? `Pin document: ${selectedFile.filename}` : undefined}
+            onClick={handlePin}
+            onKeyDown={canHighlight ? (e) => clueKeyDown(e, handlePin) : undefined}
           >
+            {isHighlighted && <CluePinBadge />}
             <div className="pdf-page-header">
               <span>{selectedFile.filename}</span>
               <span>{selectedFile.size}</span>

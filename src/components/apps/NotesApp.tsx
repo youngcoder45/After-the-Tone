@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { NoteEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
 
 interface NotesAppProps {
   notes: NoteEntry[];
@@ -21,12 +22,15 @@ export function NotesApp({
   const [query, setQuery] = useState("");
 
   if (selectedNote) {
-    const isHighlighted = Boolean(
-      selectedNote.evidenceId &&
-        discoveredEvidence.includes(selectedNote.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(selectedNote.evidenceId);
+    const clueId = selectedNote.evidenceId ?? selectedNote.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
+
+    const handlePin = () => {
+      if (canHighlight) {
+        onRecordEvidence(clueId);
+      }
+    };
 
     return (
       <div className="app-view-enter">
@@ -43,15 +47,16 @@ export function NotesApp({
         </div>
         <div className="screen-body notes-paper-bg">
           <article
-            className={`notes-sheet${canHighlight ? " highlight-target" : ""}${
-              isHighlighted ? " is-highlighted" : ""
-            }`}
-            onClick={() => {
-              if (canHighlight && selectedNote.evidenceId) {
-                onRecordEvidence(selectedNote.evidenceId);
-              }
-            }}
+            className={`notes-sheet clue-target${
+              canHighlight ? " highlight-target" : ""
+            }${isHighlighted ? " is-highlighted" : ""}`}
+            role={canHighlight ? "button" : undefined}
+            tabIndex={canHighlight ? 0 : undefined}
+            aria-label={canHighlight ? `Pin note: ${selectedNote.title}` : undefined}
+            onClick={handlePin}
+            onKeyDown={canHighlight ? (e) => clueKeyDown(e, handlePin) : undefined}
           >
+            {isHighlighted && <CluePinBadge />}
             <p className="notes-sheet-date">{selectedNote.updatedAt}</p>
             <h2 className="notes-sheet-title">{selectedNote.title}</h2>
             <div className="notes-sheet-body">

@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 import { MapPin, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge } from "@/components/CluePin";
+
+const MAP_POINTS = [
+  { x: 96, y: 48 },
+  { x: 214, y: 94 },
+  { x: 152, y: 70 },
+  { x: 60, y: 92 },
+  { x: 250, y: 40 },
+];
 
 interface MapsAppProps {
   pins: MapPin[];
@@ -24,8 +33,8 @@ export function MapsApp({
 
   const handlePinClick = (pin: MapPin) => {
     setSelectedPinId(pin.id);
-    if (toolMode === "highlighter" && pin.evidenceId) {
-      onRecordEvidence(pin.evidenceId);
+    if (toolMode === "highlighter") {
+      onRecordEvidence(pin.evidenceId ?? pin.id);
     }
   };
 
@@ -45,7 +54,10 @@ export function MapsApp({
             width="300"
             height="160"
             style={{ width: "100%", height: "auto", display: "block" }}
+            role="img"
+            aria-label="Map with saved location pins"
           >
+            <title>Saved location pins map</title>
             <rect width="300" height="160" fill="#e2e6de" />
             <path
               d="M0 120 Q90 105 180 125 T300 118 L300 160 L0 160 Z"
@@ -64,8 +76,9 @@ export function MapsApp({
               strokeDasharray="5 4"
             />
             {pins.map((pin, idx) => {
-              const cx = idx === 0 ? 96 : 214;
-              const cy = idx === 0 ? 48 : 94;
+              const point = MAP_POINTS[idx % MAP_POINTS.length];
+              const cx = point.x;
+              const cy = point.y;
               const isSelected = pin.id === activePin?.id;
               return (
                 <g
@@ -99,11 +112,9 @@ export function MapsApp({
 
         <div className="list-stack" style={{ marginTop: "12px" }}>
           {pins.map((pin) => {
-            const isHighlighted = Boolean(
-              pin.evidenceId && discoveredEvidence.includes(pin.evidenceId)
-            );
-            const canHighlight =
-              toolMode === "highlighter" && Boolean(pin.evidenceId);
+            const clueId = pin.evidenceId ?? pin.id;
+            const isHighlighted = discoveredEvidence.includes(clueId);
+            const canHighlight = toolMode === "highlighter";
 
             return (
               <button
@@ -116,6 +127,7 @@ export function MapsApp({
                 }`}
                 onClick={() => handlePinClick(pin)}
               >
+                {isHighlighted && <CluePinBadge />}
                 <div className="list-card-top">
                   <span className="list-card-title">{pin.name}</span>
                   <span className="list-card-meta">{pin.category}</span>

@@ -19,22 +19,18 @@ interface PhoneShellProps {
   levelConfig: LevelConfig;
   toolMode: ToolMode;
   discoveredEvidence: string[];
-  allEvidenceFound: boolean;
   onAppOpened: () => void;
   onTapSound: () => void;
   onRecordEvidence: (evidenceId: string) => void;
-  onProceedToReview: () => void;
 }
 
 export function PhoneShell({
   levelConfig,
   toolMode,
   discoveredEvidence,
-  allEvidenceFound,
   onAppOpened,
   onTapSound,
   onRecordEvidence,
-  onProceedToReview,
 }: PhoneShellProps) {
   const [activeApp, setActiveApp] = useState<AppId>("home");
 
@@ -73,9 +69,11 @@ export function PhoneShell({
           </div>
         </header>
 
-        {isHighlightMode && activeApp !== "home" && (
+        {isHighlightMode && (
           <div className="highlighter-mode-strip" role="status">
-            Highlighter active: click suspicious text or photos to pin to board
+            {activeApp === "home"
+              ? "Highlighter active: open an app, then click any item to pin it"
+              : "Highlighter active: click any message, note, photo, or file to pin it"}
           </div>
         )}
 
@@ -103,6 +101,7 @@ export function PhoneShell({
                       key={appId}
                       type="button"
                       className="app-icon-btn"
+                      aria-label={`Open ${meta.label}`}
                       onClick={() => handleOpenApp(appId)}
                     >
                       <span className="app-icon-squircle">
@@ -121,21 +120,6 @@ export function PhoneShell({
               </div>
             </nav>
 
-            <div className="home-dock">
-              <button
-                type="button"
-                className={`dock-review-btn${allEvidenceFound ? " ready" : ""}`}
-                disabled={!allEvidenceFound}
-                onClick={() => {
-                  onTapSound();
-                  onProceedToReview();
-                }}
-              >
-                {allEvidenceFound
-                  ? "Review & Submit Case"
-                  : "Highlight key clues to unlock review"}
-              </button>
-            </div>
           </div>
         )}
 
@@ -172,6 +156,7 @@ export function PhoneShell({
         {activeApp === "calendar" && (
           <CalendarApp
             events={levelConfig.calendar}
+            statusDate={levelConfig.statusDate}
             toolMode={toolMode}
             discoveredEvidence={discoveredEvidence}
             onRecordEvidence={onRecordEvidence}
@@ -236,17 +221,6 @@ export function PhoneShell({
               onClick={handleGoHome}
             >
               Home
-            </button>
-            <button
-              type="button"
-              className="nav-review-btn"
-              disabled={!allEvidenceFound}
-              onClick={() => {
-                onTapSound();
-                onProceedToReview();
-              }}
-            >
-              Review & Submit
             </button>
           </nav>
         )}

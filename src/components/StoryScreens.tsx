@@ -93,7 +93,10 @@ export function EndingScreen({
       : null;
 
   return (
-    <main className="story-card">
+    <main className="story-card story-card-ending">
+      <span className="ending-stamp" aria-hidden="true">
+        Case closed
+      </span>
       <p className="story-kicker">{levelConfig.caseCode} · Resolution</p>
       <h2 className="story-title">{ending.heading}</h2>
       <div className="story-prose">

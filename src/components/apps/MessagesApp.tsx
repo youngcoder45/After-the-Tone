@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MessageThread, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon } from "@/components/Icons";
+import { CluePinBadge } from "@/components/CluePin";
 
 interface MessagesAppProps {
   threads: MessageThread[];
@@ -31,16 +32,13 @@ export function MessagesApp({
   const activeThread = threads.find((t) => t.id === openThreadId) ?? null;
 
   if (activeThread) {
-    const isHighlighted = Boolean(
-      activeThread.evidenceId &&
-        discoveredEvidence.includes(activeThread.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(activeThread.evidenceId);
+    const clueId = activeThread.evidenceId ?? activeThread.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
 
     const handleHighlightThread = () => {
-      if (canHighlight && activeThread.evidenceId) {
-        onRecordEvidence(activeThread.evidenceId);
+      if (canHighlight) {
+        onRecordEvidence(clueId);
       }
     };
 
@@ -72,13 +70,14 @@ export function MessagesApp({
             <span>Today</span>
           </div>
           <div
-            className={`thread-list${canHighlight ? " highlight-target" : ""}${
-              isHighlighted ? " is-highlighted" : ""
-            }`}
+            className={`thread-list clue-target${
+              canHighlight ? " highlight-target" : ""
+            }${isHighlighted ? " is-highlighted" : ""}`}
             role="log"
             aria-label={`Conversation with ${activeThread.contact}`}
             onClick={handleHighlightThread}
           >
+            {isHighlighted && <CluePinBadge />}
             {activeThread.messages.map((msg) => (
               <div
                 key={msg.id}
@@ -93,13 +92,21 @@ export function MessagesApp({
           </div>
         </div>
         <div className="msg-compose-readonly" aria-label="Read-only message field">
-          <span className="msg-compose-pill">
-            {canHighlight
-              ? "Click thread to highlight & pin"
-              : isHighlighted
-              ? "Pinned to Evidence Board"
-              : "Recovered device · Read-only thread"}
-          </span>
+          {canHighlight && !isHighlighted ? (
+            <button
+              type="button"
+              className="msg-pin-btn"
+              onClick={handleHighlightThread}
+            >
+              Pin this conversation to the board
+            </button>
+          ) : (
+            <span className="msg-compose-pill">
+              {isHighlighted
+                ? "Pinned to Evidence Board"
+                : "Recovered device · Read-only thread"}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -146,17 +153,18 @@ export function MessagesApp({
                   className="ios-list-row"
                   onClick={() => setOpenThreadId(thread.id)}
                 >
-                  <span
-                    className={`unread-dot${thread.unread ? " active" : ""}`}
-                    aria-hidden="true"
-                  />
                   <span className="avatar-circle" aria-hidden="true">
                     {getInitials(thread.contact)}
                   </span>
                   <div className="ios-row-main">
                     <div className="list-card-top">
                       <span className="list-card-title">{thread.contact}</span>
-                      <span className="list-card-meta">{lastMsg.time}</span>
+                      <span className="list-card-meta">
+                        {thread.unread && (
+                          <span className="unread-label">Unread · </span>
+                        )}
+                        {lastMsg.time}
+                      </span>
                     </div>
                     <p className="list-card-preview">{lastMsg.text}</p>
                   </div>

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { PhotoEntry, ToolMode } from "@/data/levelsData";
 import { BackArrowIcon, PhotoIllustration } from "@/components/Icons";
+import { CluePinBadge, clueKeyDown } from "@/components/CluePin";
 
 interface PhotosAppProps {
   photos: PhotoEntry[];
@@ -20,12 +21,15 @@ export function PhotosApp({
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoEntry | null>(null);
 
   if (selectedPhoto) {
-    const isHighlighted = Boolean(
-      selectedPhoto.evidenceId &&
-        discoveredEvidence.includes(selectedPhoto.evidenceId)
-    );
-    const canHighlight =
-      toolMode === "highlighter" && Boolean(selectedPhoto.evidenceId);
+    const clueId = selectedPhoto.evidenceId ?? selectedPhoto.id;
+    const isHighlighted = discoveredEvidence.includes(clueId);
+    const canHighlight = toolMode === "highlighter";
+
+    const handlePin = () => {
+      if (canHighlight) {
+        onRecordEvidence(clueId);
+      }
+    };
 
     return (
       <div className="app-view-enter">
@@ -44,16 +48,17 @@ export function PhotosApp({
         </div>
         <div className="screen-body photos-dark-body">
           <div
-            className={`photo-viewer-frame${
+            className={`photo-viewer-frame clue-target${
               canHighlight ? " highlight-target" : ""
             }${isHighlighted ? " is-highlighted-dark" : ""}`}
-            onClick={() => {
-              if (canHighlight && selectedPhoto.evidenceId) {
-                onRecordEvidence(selectedPhoto.evidenceId);
-              }
-            }}
+            role={canHighlight ? "button" : undefined}
+            tabIndex={canHighlight ? 0 : undefined}
+            aria-label={canHighlight ? `Pin photo: ${selectedPhoto.title}` : undefined}
+            onClick={handlePin}
+            onKeyDown={canHighlight ? (e) => clueKeyDown(e, handlePin) : undefined}
           >
             <PhotoIllustration photo={selectedPhoto} />
+            {isHighlighted && <CluePinBadge dark />}
           </div>
           <div className="photo-exif-bar">
             <h2 className="photo-exif-title">{selectedPhoto.title}</h2>
