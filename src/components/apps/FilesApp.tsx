@@ -97,9 +97,6 @@ export function FilesApp({
               Page 1 of 1 · Modified {selectedFile.modifiedAt}
             </div>
           </article>
-          <p className="files-preview-note">
-            Read-only preview. The full document is stored on the device.
-          </p>
         </div>
       </div>
     );

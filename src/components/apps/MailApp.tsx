@@ -93,9 +93,6 @@ export function MailApp({
               ))}
             </div>
           </article>
-          <p className="mail-readonly-note">
-            Read-only message from the recovered account.
-          </p>
         </div>
       </div>
     );

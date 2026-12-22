@@ -10,6 +10,48 @@ export const CASE_04: LevelConfig = {
   statusTime: "20:26",
   statusDate: "Wednesday, Sep 18",
   carrierText: "No Service",
+  lockScreen: {
+    passcode: "2010",
+    hint: "Four digits. The grounds keeper found the phone at the east gate at 20:10.",
+    wallpaperClue: "Gate log line: east gate closed · 20:10",
+    notifications: [
+      {
+        id: "l4-n1",
+        kind: "message",
+        app: "messages",
+        time: "20:22",
+        title: "Tessa",
+        detail: "The van is at the gate. Where are you?",
+      },
+      {
+        id: "l4-n2",
+        kind: "reminder",
+        app: "reminders",
+        time: "20:10",
+        title: "East gate log",
+        detail: "Gate closed · 20:10 · Grounds keeper on rounds",
+        meta: "Reminders",
+      },
+      {
+        id: "l4-n3",
+        kind: "calendar",
+        app: "calendar",
+        time: "19:30",
+        title: "Glasshouse Packing Window",
+        detail: "19:30 – 20:30 · Municipal Glasshouse, Palm House",
+        meta: "Calendar · Palm House",
+      },
+      {
+        id: "l4-n4",
+        kind: "mail",
+        app: "mail",
+        time: "18:45",
+        title: "Dr. Okafor",
+        detail: "Bring the ledger itself, not scans, before 09:30.",
+        meta: "Mail",
+      },
+    ],
+  },
   newspaper: {
     paperName: "THE RIVERSIDE LEDGER",
     dateLine: "VOL. LXXII · NO. 262 · EVENING GARDEN EDITION",
@@ -178,30 +220,33 @@ export const CASE_04: LevelConfig = {
   photos: [
     {
       id: "l4-photo-palm",
+      image: "/images/photos/l4-photo-palm.jpg",
       title: "Palm house roof",
       takenAt: "Today, 18:20",
       caption: "Late sun through the glass after the last visitors left.",
       altText:
-        "Illustration of a glasshouse roof with iron ribs and warm evening light behind the glass.",
+        "Photograph of a glasshouse roof with iron ribs and warm evening light filtering through misty panes above palm fronds.",
       graphicKind: "harbor-fog",
     },
     {
       id: "l4-photo-key",
+      image: "/images/photos/l4-photo-key.jpg",
       title: "Brass tag — Cistern key",
       takenAt: "Today, 19:34",
       caption: "Found in the jacket pocket. Tag reads 'BENCH 12 — DRY CISTERN'.",
       altText:
-        "Illustration of a brass key with a paper tag reading 'Bench 12 — Dry Cistern' on a potting bench.",
+        "Photograph of potted green plants on a wooden sill in front of a softly lit greenhouse window.",
       graphicKind: "brass-tag",
       evidenceId: "l4-photos",
     },
     {
       id: "l4-photo-bench",
+      image: "/images/photos/l4-photo-bench.jpg",
       title: "Bench 12 stone floor",
       takenAt: "Today, 19:28",
       caption: "The cistern lid sits under the lower shelf.",
       altText:
-        "Illustration of a stone floor under a wooden potting bench with a round iron cistern lid.",
+        "Photograph of a sunlit glasshouse interior with an arched window wall, potted plants, and a wooden table in the center.",
       graphicKind: "greenhouse-floor",
     },
   ],
@@ -225,6 +270,7 @@ export const CASE_04: LevelConfig = {
   ],
   music: {
     title: "Glasshouse / Rain on Glass",
+    cover: "/images/music/l4-main.jpg",
     subtitle: "4 tracks, saved offline",
     tracks: [
       { id: "l4t1", title: "Conservatory Drizzle", artist: "Lena Marsh", duration: "3:36" },
@@ -235,6 +281,7 @@ export const CASE_04: LevelConfig = {
     playlists: [
       {
         id: "l4-list-2",
+        cover: "/images/music/l4-list-2.jpg",
         title: "Morning Watering",
         subtitle: "4 tracks, saved offline",
         tracks: [
@@ -246,6 +293,7 @@ export const CASE_04: LevelConfig = {
       },
       {
         id: "l4-list-3",
+        cover: "/images/music/l4-list-3.jpg",
         title: "Night Bus Home",
         subtitle: "4 tracks, saved offline",
         tracks: [
@@ -389,6 +437,49 @@ export const CASE_05: LevelConfig = {
   statusTime: "19:47",
   statusDate: "Friday, Jun 14",
   carrierText: "QuarryNet",
+  lockScreen: {
+    passcode: "1700",
+    hint: "Four digits. The quarry permit stops blasting at 17:00 on weekdays.",
+    wallpaperClue: "Permit condition 7: blasting 09:00–17:00 weekdays only",
+    notifications: [
+      {
+        id: "l5-n1",
+        kind: "voicemail",
+        app: "voicememos",
+        time: "18:55",
+        title: "Weighbridge — 18:55",
+        detail: "0:34 · limiter still shows 4.1",
+        meta: "Voice Memos",
+      },
+      {
+        id: "l5-n2",
+        kind: "message",
+        app: "messages",
+        time: "18:42",
+        title: "Kestrel Site Office",
+        detail: "Come to the office tomorrow and bring the original tape.",
+        meta: "Messages",
+      },
+      {
+        id: "l5-n3",
+        kind: "calendar",
+        app: "calendar",
+        time: "18:30",
+        title: "Weighbridge Limiter Check",
+        detail: "18:30 – 19:30 · Kestrel Quarry, Weighbridge Booth",
+        meta: "Calendar · Kestrel Quarry",
+      },
+      {
+        id: "l5-n4",
+        kind: "reminder",
+        app: "reminders",
+        time: "17:00",
+        title: "Blast permit",
+        detail: "Condition 7: blasting 09:00–17:00 weekdays only",
+        meta: "Reminders",
+      },
+    ],
+  },
   newspaper: {
     paperName: "THE NORTH COUNTY POST",
     dateLine: "VOL. LXXXVIII · NO. 166 · LATE COUNTY EDITION",
@@ -599,29 +690,32 @@ export const CASE_05: LevelConfig = {
   photos: [
     {
       id: "l5-photo-weighbridge",
+      image: "/images/photos/l5-photo-weighbridge.jpg",
       title: "Weighbridge limiter",
       takenAt: "Today, 18:38",
       caption: "Evening reading: 4.1 mm/s. Permit limit is 1.0.",
       altText:
-        "Illustration of a weighbridge instrument panel showing a vibration reading of 4.1 mm/s.",
+        "Photograph of a glowing instrument display panel mounted on a dark concrete wall at night.",
       graphicKind: "quarry-panel",
     },
     {
       id: "l5-photo-wall",
+      image: "/images/photos/l5-photo-wall.jpg",
       title: "Crack above the Chen kitchen sink",
       takenAt: "Wednesday, 22:26",
       caption: "New crack after the 22:10 blast.",
       altText:
-        "Illustration of a fresh diagonal crack in a tiled kitchen wall.",
+        "Photograph of a stainless steel kitchen sink beneath a pale tiled wall in dim warm light.",
       graphicKind: "wall-crack",
     },
     {
       id: "l5-photo-case",
+      image: "/images/photos/l5-photo-case.jpg",
       title: "Blue flight case",
       takenAt: "Today, 18:50",
       caption: "Tape inside, ready for the lock-up.",
       altText:
-        "Illustration of a blue hard-shell flight case on a workbench.",
+        "Photograph of a dim blue-lit workshop bench with a closed case and small tools under a single hanging lamp.",
       graphicKind: "flight-case",
     },
   ],
@@ -653,6 +747,7 @@ export const CASE_05: LevelConfig = {
   ],
   music: {
     title: "Field Notes / Ridge Wind",
+    cover: "/images/music/l5-main.jpg",
     subtitle: "4 tracks, saved offline",
     tracks: [
       { id: "l5t1", title: "Ridge Wind", artist: "Owen Vale", duration: "3:44" },
@@ -663,6 +758,7 @@ export const CASE_05: LevelConfig = {
     playlists: [
       {
         id: "l5-list-2",
+        cover: "/images/music/l5-list-2.jpg",
         title: "Workbench Radio",
         subtitle: "4 tracks, saved offline",
         tracks: [
@@ -674,6 +770,7 @@ export const CASE_05: LevelConfig = {
       },
       {
         id: "l5-list-3",
+        cover: "/images/music/l5-list-3.jpg",
         title: "Village Hall",
         subtitle: "4 tracks, saved offline",
         tracks: [

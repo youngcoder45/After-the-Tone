@@ -20,9 +20,12 @@ import {
   saveGameState,
 } from "@/lib/gameState";
 import {
+  playDenySound,
+  playPageTurnSound,
   playPinSound,
   playTapSound,
   playUnlockSound,
+  setAmbientMusicVolume,
   startAmbientMusic,
   stopAmbientMusic,
   unlockAmbientMusic,
@@ -49,6 +52,7 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [screen, setScreen] = useState<"home" | "game">("home");
   const stateRef = useRef(state);
+  const lastAutosaveBucketRef = useRef<string>("");
 
   useEffect(() => {
     const { state: loaded, storageAvailable: available } = loadSavedState();
@@ -63,21 +67,48 @@ export default function HomePage() {
   }, [state]);
 
   // Ambient music starts on the first user gesture because browsers block
-  // audio until then. Turning sound off fades the music out.
+  // audio until then. Music has its own toggle and volume control.
   useEffect(() => {
     if (!hydrated) return;
-    if (!state.soundEnabled) {
+    if (!state.musicEnabled) {
       stopAmbientMusic();
       return;
     }
-    const handleGesture = () => unlockAmbientMusic(true);
+    setAmbientMusicVolume(state.musicVolume);
+    const handleGesture = () =>
+      unlockAmbientMusic(true, state.musicVolume);
     window.addEventListener("pointerdown", handleGesture, { once: true });
     window.addEventListener("keydown", handleGesture, { once: true });
     return () => {
       window.removeEventListener("pointerdown", handleGesture);
       window.removeEventListener("keydown", handleGesture);
     };
-  }, [hydrated, state.soundEnabled]);
+  }, [hydrated, state.musicEnabled, state.musicVolume]);
+
+  // Global tap feedback: every button, clickable clue card, link, or slider
+  // gives a soft tactile click when interaction sounds are enabled.
+  useEffect(() => {
+    if (!hydrated) return;
+    const handleClick = (event: MouseEvent) => {
+      if (!state.sfxEnabled || state.sfxVolume <= 0) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const control = target.closest<HTMLElement>(
+        'button, [role="button"], a[href], input[type="range"], input[type="checkbox"]'
+      );
+      if (!control) return;
+      if (
+        control.hasAttribute("disabled") ||
+        control.getAttribute("aria-disabled") === "true" ||
+        control.dataset.sound === "none"
+      ) {
+        return;
+      }
+      playTapSound(true, state.sfxVolume);
+    };
+    document.addEventListener("click", handleClick, true);
+    return () => document.removeEventListener("click", handleClick, true);
+  }, [hydrated, state.sfxEnabled, state.sfxVolume]);
 
   // Flush progress when the tab closes or is hidden.
   useEffect(() => {
@@ -128,16 +159,27 @@ export default function HomePage() {
     return () => window.clearInterval(interval);
   }, [hydrated, screen, levelProgress.phase]);
 
-  // Periodic autosave without side effects inside the state updater.
+  // Periodic autosave without side effects inside the state updater. Saves
+  // at most once per five-second bucket per case so rapid re-renders do not
+  // rewrite localStorage repeatedly.
   useEffect(() => {
     if (!hydrated) return;
-    if (
-      levelProgress.elapsedSeconds > 0 &&
-      levelProgress.elapsedSeconds % 5 === 0
-    ) {
-      saveGameState(state);
+    if (levelProgress.elapsedSeconds <= 0) return;
+    const bucket = `${activeLevel}:${Math.floor(
+      levelProgress.elapsedSeconds / 5
+    )}`;
+    if (lastAutosaveBucketRef.current === bucket) return;
+    lastAutosaveBucketRef.current = bucket;
+    const saved = saveGameState(state);
+    if (!saved) {
+      setStorageAvailable(false);
     }
-  }, [hydrated, state, levelProgress.elapsedSeconds]);
+  }, [
+    hydrated,
+    state,
+    activeLevel,
+    levelProgress.elapsedSeconds,
+  ]);
 
   const persistState = (next: MultiLevelGameState) => {
     setState(next);
@@ -148,7 +190,6 @@ export default function HomePage() {
   };
 
   const handleSelectLevel = (lvl: LevelNumber) => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     persistState({
       ...state,
@@ -157,7 +198,6 @@ export default function HomePage() {
   };
 
   const handleOpenFromHome = (lvl: LevelNumber) => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     persistState({
       ...state,
@@ -167,7 +207,6 @@ export default function HomePage() {
   };
 
   const handleStartFresh = () => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     persistState({
       ...state,
@@ -182,7 +221,6 @@ export default function HomePage() {
   };
 
   const handleResumeCase = () => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     persistState({
       ...state,
@@ -196,22 +234,45 @@ export default function HomePage() {
     });
   };
 
-  const handleAppOpened = () => {
-    setState((prev) => {
-      const lvl = prev.currentLevel;
-      const curr = prev.levels[lvl];
-      const next: MultiLevelGameState = {
-        ...prev,
-        levels: {
-          ...prev.levels,
-          [lvl]: {
-            ...curr,
-            appsOpenedCount: curr.appsOpenedCount + 1,
-          },
+  const handleAppOpened = (appId: string) => {
+    const curr = state.levels[state.currentLevel];
+    if (curr.openedApps.includes(appId)) return;
+    persistState({
+      ...state,
+      levels: {
+        ...state.levels,
+        [state.currentLevel]: {
+          ...curr,
+          openedApps: [...curr.openedApps, appId],
         },
-      };
-      saveGameState(next);
-      return next;
+      },
+    });
+  };
+
+  const handleUnlockPhone = () => {
+    playUnlockSound(state.sfxEnabled, state.sfxVolume);
+    persistState({
+      ...state,
+      levels: {
+        ...state.levels,
+        [activeLevel]: {
+          ...levelProgress,
+          phoneUnlocked: true,
+        },
+      },
+    });
+  };
+
+  const handlePinAttemptFailed = () => {
+    persistState({
+      ...state,
+      levels: {
+        ...state.levels,
+        [activeLevel]: {
+          ...levelProgress,
+          pinAttempts: levelProgress.pinAttempts + 1,
+        },
+      },
     });
   };
 
@@ -226,9 +287,9 @@ export default function HomePage() {
         curr.pinConnections
       )
     ) {
-      playUnlockSound(state.soundEnabled);
+      playUnlockSound(state.sfxEnabled, state.sfxVolume);
     } else {
-      playPinSound(state.soundEnabled);
+      playPinSound(state.sfxEnabled, state.sfxVolume);
     }
     persistState({
       ...state,
@@ -264,9 +325,7 @@ export default function HomePage() {
       nextConnections
     );
     if (nowReady && !wasReady) {
-      playUnlockSound(state.soundEnabled);
-    } else {
-      playTapSound(state.soundEnabled);
+      playUnlockSound(state.sfxEnabled, state.sfxVolume);
     }
     persistState({
       ...state,
@@ -281,7 +340,6 @@ export default function HomePage() {
   };
 
   const handleClearConnections = () => {
-    playTapSound(state.soundEnabled);
     persistState({
       ...state,
       levels: {
@@ -289,6 +347,26 @@ export default function HomePage() {
         [activeLevel]: {
           ...levelProgress,
           pinConnections: [],
+        },
+      },
+    });
+  };
+
+  const handleRemoveConnection = (fromId: string, toId: string) => {
+    const nextConnections = levelProgress.pinConnections.filter(
+      (conn) =>
+        !(
+          (conn.from === fromId && conn.to === toId) ||
+          (conn.from === toId && conn.to === fromId)
+        )
+    );
+    persistState({
+      ...state,
+      levels: {
+        ...state.levels,
+        [activeLevel]: {
+          ...levelProgress,
+          pinConnections: nextConnections,
         },
       },
     });
@@ -334,7 +412,7 @@ export default function HomePage() {
   };
 
   const handleChooseEnding = (choice: "A" | "B") => {
-    playUnlockSound(state.soundEnabled);
+    playUnlockSound(state.sfxEnabled, state.sfxVolume);
     persistState({
       ...state,
       levels: {
@@ -350,7 +428,6 @@ export default function HomePage() {
   };
 
   const handleRestartCase = () => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     persistState({
       ...state,
@@ -362,23 +439,82 @@ export default function HomePage() {
   };
 
   const handleResetAll = () => {
-    playTapSound(state.soundEnabled);
     setToolMode("cursor");
     clearGameState();
-    setState(INITIAL_GAME_STATE);
+    const resetState: MultiLevelGameState = {
+      ...INITIAL_GAME_STATE,
+      musicEnabled: state.musicEnabled,
+      sfxEnabled: state.sfxEnabled,
+      musicVolume: state.musicVolume,
+      sfxVolume: state.sfxVolume,
+    };
+    setState(resetState);
+    stateRef.current = resetState;
+    if (!saveGameState(resetState)) {
+      setStorageAvailable(false);
+    }
   };
 
-  const handleToggleSound = () => {
-    const nextEnabled = !state.soundEnabled;
+  const allSoundOn = state.musicEnabled || state.sfxEnabled;
+
+  const handleToggleAllSound = () => {
+    const nextEnabled = !allSoundOn;
     if (nextEnabled) {
-      startAmbientMusic(true);
-      playTapSound(true);
+      persistState({
+        ...state,
+        musicEnabled: true,
+        sfxEnabled: true,
+      });
+      startAmbientMusic(true, state.musicVolume);
+      playTapSound(true, state.sfxVolume);
+    } else {
+      stopAmbientMusic();
+      persistState({
+        ...state,
+        musicEnabled: false,
+        sfxEnabled: false,
+      });
+    }
+  };
+
+  const handleToggleMusic = () => {
+    const nextEnabled = !state.musicEnabled;
+    if (nextEnabled) {
+      startAmbientMusic(true, state.musicVolume);
     } else {
       stopAmbientMusic();
     }
     persistState({
       ...state,
-      soundEnabled: nextEnabled,
+      musicEnabled: nextEnabled,
+    });
+  };
+
+  const handleToggleSfx = () => {
+    const nextEnabled = !state.sfxEnabled;
+    persistState({
+      ...state,
+      sfxEnabled: nextEnabled,
+    });
+    if (nextEnabled) {
+      playTapSound(true, state.sfxVolume);
+    }
+  };
+
+  const handleMusicVolumeChange = (volume: number) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    persistState({
+      ...state,
+      musicVolume: clamped,
+    });
+    setAmbientMusicVolume(clamped);
+  };
+
+  const handleSfxVolumeChange = (volume: number) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    persistState({
+      ...state,
+      sfxVolume: clamped,
     });
   };
 
@@ -482,7 +618,11 @@ export default function HomePage() {
       {screen === "home" ? (
         <div className="site-shell site-shell-home">
           <GameHome
-            soundEnabled={state.soundEnabled}
+            allSoundOn={allSoundOn}
+            musicEnabled={state.musicEnabled}
+            sfxEnabled={state.sfxEnabled}
+            musicVolume={state.musicVolume}
+            sfxVolume={state.sfxVolume}
             hasAnyProgress={hasAnyProgress}
             solvedCount={casesSolved}
             totalLevels={LEVEL_NUMBERS.length}
@@ -490,12 +630,15 @@ export default function HomePage() {
             cases={homeCases}
             storageAvailable={storageAvailable}
             onStart={() => {
-              playTapSound(state.soundEnabled);
               setToolMode("cursor");
               setScreen("game");
             }}
             onOpenCase={handleOpenFromHome}
-            onToggleSound={handleToggleSound}
+            onToggleAllSound={handleToggleAllSound}
+            onToggleMusic={handleToggleMusic}
+            onToggleSfx={handleToggleSfx}
+            onMusicVolumeChange={handleMusicVolumeChange}
+            onSfxVolumeChange={handleSfxVolumeChange}
             onResetAll={handleResetAll}
           />
         </div>
@@ -518,7 +661,6 @@ export default function HomePage() {
                 type="button"
                 className="header-btn"
                 onClick={() => {
-                  playTapSound(state.soundEnabled);
                   setToolMode("cursor");
                   setScreen("home");
                 }}
@@ -528,19 +670,20 @@ export default function HomePage() {
               <button
                 type="button"
                 className="header-btn sound-toggle-btn"
-                aria-pressed={state.soundEnabled}
+                aria-pressed={allSoundOn}
                 aria-label={
-                  state.soundEnabled
-                    ? "Sound on: ambient music and effects. Click to mute."
-                    : "Sound off. Click to enable ambient music and effects."
+                  allSoundOn
+                    ? "All sounds on: ambient music and interaction effects. Click to mute everything."
+                    : "All sounds off. Click to enable music and interaction effects."
                 }
-                onClick={handleToggleSound}
+                title="All sounds on/off"
+                onClick={handleToggleAllSound}
               >
                 <span
-                  className={`sound-indicator${state.soundEnabled ? " on" : ""}`}
+                  className={`sound-indicator${allSoundOn ? " on" : ""}`}
                   aria-hidden="true"
                 />
-                {state.soundEnabled ? "Sound On" : "Sound Off"}
+                {allSoundOn ? "Sound On" : "Sound Off"}
               </button>
             </div>
           </header>
@@ -553,7 +696,6 @@ export default function HomePage() {
                   className={`tool-btn${toolMode === "cursor" ? " active" : ""}`}
                   aria-pressed={toolMode === "cursor"}
                   onClick={() => {
-                    playTapSound(state.soundEnabled);
                     setToolMode("cursor");
                   }}
                 >
@@ -570,7 +712,6 @@ export default function HomePage() {
                   }`}
                   aria-pressed={toolMode === "highlighter"}
                   onClick={() => {
-                    playTapSound(state.soundEnabled);
                     setToolMode("highlighter");
                   }}
                 >
@@ -587,7 +728,6 @@ export default function HomePage() {
                   }`}
                   aria-pressed={toolMode === "marker"}
                   onClick={() => {
-                    playTapSound(state.soundEnabled);
                     setToolMode("marker");
                   }}
                 >
@@ -615,7 +755,8 @@ export default function HomePage() {
                 <div className="mini-stat">
                   <span className="stat-label">Apps</span>
                   <span className="stat-value">
-                    {levelProgress.appsOpenedCount} / {levelConfig.apps.length}
+                    {levelProgress.openedApps.length} /{" "}
+                    {levelConfig.apps.length}
                   </span>
                 </div>
                 <div className="mini-stat">
@@ -702,6 +843,7 @@ export default function HomePage() {
                 pinPositions={levelProgress.pinPositions}
                 toolMode={toolMode}
                 onAddConnection={handleAddConnection}
+                onRemoveConnection={handleRemoveConnection}
                 onClearConnections={handleClearConnections}
                 onUpdatePosition={handleUpdatePinPosition}
               />
@@ -712,8 +854,17 @@ export default function HomePage() {
                   levelConfig={levelConfig}
                   toolMode={toolMode}
                   discoveredEvidence={levelProgress.discoveredEvidence}
+                  phoneUnlocked={levelProgress.phoneUnlocked}
+                  pinAttempts={levelProgress.pinAttempts}
+                  onUnlockPhone={handleUnlockPhone}
+                  onPinAttemptFailed={handlePinAttemptFailed}
                   onAppOpened={handleAppOpened}
-                  onTapSound={() => playTapSound(state.soundEnabled)}
+                  onDenySound={() =>
+                    playDenySound(state.sfxEnabled, state.sfxVolume)
+                  }
+                  onPageTurnSound={() =>
+                    playPageTurnSound(state.sfxEnabled, state.sfxVolume)
+                  }
                   onRecordEvidence={handleRecordEvidence}
                 />
               </div>
@@ -791,7 +942,6 @@ export default function HomePage() {
             if (levelProgress.hintsUsedCount >= levelConfig.hints.length) {
               return;
             }
-            playTapSound(state.soundEnabled);
             persistState({
               ...state,
               levels: {

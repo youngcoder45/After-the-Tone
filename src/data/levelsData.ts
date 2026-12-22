@@ -70,6 +70,7 @@ export interface PhotoEntry {
   takenAt: string;
   caption: string;
   altText: string;
+  image: string;
   graphicKind:
     | "train-window"
     | "blue-box"
@@ -108,6 +109,7 @@ export interface Playlist {
   id: string;
   title: string;
   subtitle: string;
+  cover?: string;
   tracks: PlaylistTrack[];
 }
 
@@ -158,6 +160,23 @@ export interface ReviewFact {
   fact: string;
 }
 
+export interface LockNotification {
+  id: string;
+  kind: "message" | "mail" | "voicemail" | "calendar" | "reminder";
+  app: "messages" | "mail" | "voicememos" | "calendar" | "reminders";
+  time: string;
+  title: string;
+  detail: string;
+  meta?: string;
+}
+
+export interface LockScreenConfig {
+  passcode: string;
+  hint: string;
+  wallpaperClue: string;
+  notifications: LockNotification[];
+}
+
 export interface EndingContent {
   id: "A" | "B";
   choiceLabel: string;
@@ -174,6 +193,7 @@ export interface LevelConfig {
   statusTime: string;
   statusDate: string;
   carrierText: string;
+  lockScreen: LockScreenConfig;
   newspaper: NewspaperArticle;
   apps: Exclude<AppId, "home">[];
   pinCatalog: PinCardTemplate[];
@@ -186,6 +206,7 @@ export interface LevelConfig {
   music: {
     title: string;
     subtitle: string;
+    cover?: string;
     tracks: PlaylistTrack[];
     playlists?: Playlist[];
   };
@@ -348,6 +369,48 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "21:42",
     statusDate: "Thursday, Oct 17",
     carrierText: "No Service",
+    lockScreen: {
+      passcode: "2114",
+      hint: "Four digits. Mira boarded the 21:14 local train.",
+      wallpaperClue: "Carriage tag tucked behind the case: 21:14 local · Car 3",
+      notifications: [
+        {
+          id: "l1-n1",
+          kind: "message",
+          app: "messages",
+          time: "21:36",
+          title: "Aarav",
+          detail: "I'm outside. Your phone is going straight to voicemail. Where are you?",
+        },
+        {
+          id: "l1-n2",
+          kind: "reminder",
+          app: "reminders",
+          time: "21:14",
+          title: "Train ticket",
+          detail: "One-way local · departs 21:14 · carriage 3",
+          meta: "Reminders",
+        },
+        {
+          id: "l1-n3",
+          kind: "calendar",
+          app: "calendar",
+          time: "21:00",
+          title: "Orion 21:00 Slot",
+          detail: "Retrieve archival box before Friday demolition crew arrives.",
+          meta: "Calendar · Orion Cinema",
+        },
+        {
+          id: "l1-n4",
+          kind: "mail",
+          app: "mail",
+          time: "20:48",
+          title: "Orion Cinema",
+          detail: "Site clears Friday 07:00. Archive access ends tonight.",
+          meta: "Mail",
+        },
+      ],
+    },
     newspaper: {
       paperName: "THE EVENING CHRONICLE",
       dateLine: "VOL. XCIV · NO. 281 · THURSDAY NIGHT EDITION",
@@ -484,20 +547,22 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     photos: [
       {
         id: "photo-train",
+        image: "/images/photos/photo-train.jpg",
         title: "Last train window",
         takenAt: "Today, 21:18",
         caption: "21:14 local, empty carriage past Central.",
         altText:
-          "Illustration of a quiet evening train carriage window showing distant platform lights and dark tracks outside.",
+          "Photograph of an empty late-night commuter train carriage, looking down the aisle past rain-streaked windows toward the dark end of the car.",
         graphicKind: "train-window",
       },
       {
         id: "photo-box",
+        image: "/images/photos/photo-box.jpg",
         title: "Negatives — Projection Room",
         takenAt: "Tuesday, 17:40",
         caption: "Shelf by the spare projector, upper cabinet.",
         altText:
-          "Illustration of a muted blue archival storage box resting on a wooden shelf, with a clear white paper label reading 'Negatives — Projection Room'.",
+          "Photograph of a dim cinema projection room with a large glowing blank screen and a pool of light on the floor.",
         graphicKind: "blue-box",
         evidenceId: "l1-photos",
       },
@@ -515,6 +580,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     ],
     music: {
       title: "Late Train / Darkroom",
+      cover: "/images/music/l1-main.jpg",
       subtitle: "4 tracks, saved offline",
       tracks: [
         { id: "t1", title: "Platform Four Rain", artist: "Nadia K.", duration: "3:42" },
@@ -525,6 +591,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       playlists: [
         {
           id: "l1-list-2",
+          cover: "/images/music/l1-list-2.jpg",
           title: "Darkroom Radio",
           subtitle: "4 tracks, saved offline",
           tracks: [
@@ -536,6 +603,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         },
         {
           id: "l1-list-3",
+          cover: "/images/music/l1-list-3.jpg",
           title: "After the Last Stop",
           subtitle: "4 tracks, saved offline",
           tracks: [
@@ -597,6 +665,49 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "22:18",
     statusDate: "Friday, Nov 08",
     carrierText: "HarborNet",
+    lockScreen: {
+      passcode: "2205",
+      hint: "Four digits. The last North Spit ferry departs at 22:05.",
+      wallpaperClue: "Tide card in the case pocket: LAST FERRY 22:05",
+      notifications: [
+        {
+          id: "l2-n1",
+          kind: "message",
+          app: "messages",
+          time: "22:16",
+          title: "Port Dispatch",
+          detail: "ALERT: Badge #AT-204 swiped at Drydock 3 Gate at 20:40.",
+          meta: "Messages",
+        },
+        {
+          id: "l2-n2",
+          kind: "voicemail",
+          app: "voicememos",
+          time: "22:05",
+          title: "Harbor Watch",
+          detail: "0:12 · Last North Spit ferry has departed Terminal B.",
+          meta: "Voice Memos",
+        },
+        {
+          id: "l2-n3",
+          kind: "mail",
+          app: "mail",
+          time: "21:52",
+          title: "Director Halstead",
+          detail: "Drydock 3 inspection moved to 06:00.",
+          meta: "Mail",
+        },
+        {
+          id: "l2-n4",
+          kind: "reminder",
+          app: "reminders",
+          time: "21:40",
+          title: "Harbor tide",
+          detail: "Low tide 21:50 · Last ferry 22:05",
+          meta: "Reminders",
+        },
+      ],
+    },
     newspaper: {
       paperName: "SOUTH HARBOR GAZETTE",
       dateLine: "VOL. XLII · NO. 109 · LATE WATERFRONT EDITION",
@@ -768,30 +879,33 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     photos: [
       {
         id: "l2-photo-fog",
+        image: "/images/photos/l2-photo-fog.jpg",
         title: "Pier 7 in fog",
         takenAt: "Today, 20:15",
         caption: "South slipway before the evening mist rolled in.",
         altText:
-          "Illustration of a quiet wooden harbor pier under evening fog with a single lantern.",
+          "Photograph of a quiet wooden harbor pier disappearing into evening fog with a moored fishing boat and distant shore lights.",
         graphicKind: "harbor-fog",
       },
       {
         id: "l2-photo-seal",
+        image: "/images/photos/l2-photo-seal.jpg",
         title: "Cargo Seal #409 — Drydock 3",
         takenAt: "Today, 20:52",
         caption: "Snapped near the north fence. Seal was already cut.",
         altText:
-          "Illustration of a broken steel harbor security tag labeled 'SEAL #409 — DRYDOCK 3' resting on concrete.",
+          "Photograph of dark mooring posts and a chain fence along the waterfront at night, city lights blurred across the water.",
         graphicKind: "cargo-seal",
         evidenceId: "l2-photos",
       },
       {
         id: "l2-photo-ferry",
+        image: "/images/photos/l2-photo-ferry.jpg",
         title: "Ferry timetable",
         takenAt: "Today, 18:05",
         caption: "22:05 last crossing posted at terminal.",
         altText:
-          "Illustration of a harbor ferry departure board showing the 22:05 North Spit crossing.",
+          "Photograph of a ferry moored at a foggy harbor terminal at night, its lights reflecting on the dark water.",
         graphicKind: "ferry-board",
       },
     ],
@@ -815,6 +929,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     ],
     music: {
       title: "Harbor Fog / Late Watch",
+      cover: "/images/music/l2-main.jpg",
       subtitle: "4 tracks, saved offline",
       tracks: [
         { id: "l2t1", title: "Breakwater Bell", artist: "M. Solis", duration: "4:18" },
@@ -825,6 +940,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       playlists: [
         {
           id: "l2-list-2",
+          cover: "/images/music/l2-list-2.jpg",
           title: "Slipway Radio",
           subtitle: "4 tracks, saved offline",
           tracks: [
@@ -836,6 +952,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         },
         {
           id: "l2-list-3",
+          cover: "/images/music/l2-list-3.jpg",
           title: "Watch Room",
           subtitle: "4 tracks, saved offline",
           tracks: [
@@ -954,6 +1071,49 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     statusTime: "23:04",
     statusDate: "Tuesday, Dec 03",
     carrierText: "Metro 1x",
+    lockScreen: {
+      passcode: "2245",
+      hint: "Four digits. The relay power dropped at Blackwood Station at 22:45.",
+      wallpaperClue: "Transit notice: unscheduled relay maintenance 22:45–23:30",
+      notifications: [
+        {
+          id: "l3-n1",
+          kind: "message",
+          app: "messages",
+          time: "23:02",
+          title: "Source 7",
+          detail: "They're cutting power to the relay on Track 4 right now.",
+          meta: "Messages",
+        },
+        {
+          id: "l3-n2",
+          kind: "voicemail",
+          app: "voicememos",
+          time: "22:48",
+          title: "Booth B — 22:48",
+          detail: "0:28 · recorded after the power drop",
+          meta: "Voice Memos",
+        },
+        {
+          id: "l3-n3",
+          kind: "calendar",
+          app: "calendar",
+          time: "22:30",
+          title: "Midnight Civic Broadcast",
+          detail: "00:00 · Civic Radio 91.4 · Blackwood audit segment",
+          meta: "Calendar · Civic Radio",
+        },
+        {
+          id: "l3-n4",
+          kind: "mail",
+          app: "mail",
+          time: "22:12",
+          title: "Transit Control",
+          detail: "Unscheduled relay maintenance on Track 4 until 23:30.",
+          meta: "Mail",
+        },
+      ],
+    },
     newspaper: {
       paperName: "THE METRO TRIBUNE",
       dateLine: "VOL. CXII · NO. 338 · SPECIAL TRANSIT DISPATCH",
@@ -1150,29 +1310,32 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     photos: [
       {
         id: "l3-photo-relay",
+        image: "/images/photos/l3-photo-relay.jpg",
         title: "Track 4 Relay Cabinet",
         takenAt: "Today, 22:46",
         caption: "Open panel near Track 4 maintenance stairs.",
         altText:
-          "Illustration of an open steel transit relay cabinet with a warning tag reading 'RELAY 4B — BYPASS ACTIVE'.",
+          "Photograph of a dim underground utility room with fluorescent ceiling lights and closed electrical panels along the walls.",
         graphicKind: "relay-cabinet",
       },
       {
         id: "l3-photo-platform",
+        image: "/images/photos/l3-photo-platform.jpg",
         title: "Blackwood Platform",
         takenAt: "Today, 22:50",
         caption: "Emergency lights only after 22:45.",
         altText:
-          "Illustration of a darkened underground transit platform lit only by low emergency strips.",
+          "Photograph of a long empty underground passage lit by cool overhead strips, wet floor reflecting the lights.",
         graphicKind: "blackwood-platform",
       },
       {
         id: "l3-photo-mic",
+        image: "/images/photos/l3-photo-mic.jpg",
         title: "Booth B Desk",
         takenAt: "Today, 22:20",
         caption: "Before the power flicker.",
         altText:
-          "Illustration of a radio broadcast microphone and notepad on a dark studio desk.",
+          "Photograph of a studio spotlight and softbox on stands inside a dark booth, with a faint red light glowing.",
         graphicKind: "studio-mic",
       },
     ],
@@ -1196,6 +1359,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
     ],
     music: {
       title: "Dead Air / Night Desk",
+      cover: "/images/music/l3-main.jpg",
       subtitle: "4 tracks, saved offline",
       tracks: [
         { id: "l3t1", title: "Third Rail Hum", artist: "Y. Mori", duration: "3:18" },
@@ -1206,6 +1370,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
       playlists: [
         {
           id: "l3-list-2",
+          cover: "/images/music/l3-list-2.jpg",
           title: "Concourse Tapes",
           subtitle: "4 tracks, saved offline",
           tracks: [
@@ -1217,6 +1382,7 @@ export const LEVELS: Record<LevelNumber, LevelConfig> = {
         },
         {
           id: "l3-list-3",
+          cover: "/images/music/l3-list-3.jpg",
           title: "Off the Record",
           subtitle: "4 tracks, saved offline",
           tracks: [

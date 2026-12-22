@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { LevelConfig, ToolMode, getClueCatalog } from "@/data/levelsData";
 import {
   PinConnection,
@@ -13,8 +18,24 @@ interface PinboardProps {
   pinPositions: Record<string, PinPosition>;
   toolMode: ToolMode;
   onAddConnection: (fromId: string, toId: string) => void;
+  onRemoveConnection: (fromId: string, toId: string) => void;
   onClearConnections: () => void;
   onUpdatePosition: (pinId: string, pos: PinPosition) => void;
+}
+
+interface BoardPoint {
+  x: number;
+  y: number;
+}
+
+interface ConnectionLine {
+  key: string;
+  fromId: string;
+  toId: string;
+  fromTitle: string;
+  toTitle: string;
+  path: string;
+  mid: BoardPoint;
 }
 
 export function Pinboard({
@@ -24,10 +45,13 @@ export function Pinboard({
   pinPositions,
   toolMode,
   onAddConnection,
+  onRemoveConnection,
   onClearConnections,
   onUpdatePosition,
 }: PinboardProps) {
   const boardRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pinAnchors, setPinAnchors] = useState<Record<string, BoardPoint>>({});
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -42,6 +66,77 @@ export function Pinboard({
   const pinnedCards = clueCatalog.filter((card) =>
     discoveredEvidence.includes(card.id)
   );
+  const pinnedKey = pinnedCards.map((card) => card.id).join("|");
+
+  // Measure the centre of every visible push-pin relative to the board so
+  // strings attach to the pin heads instead of a hardcoded card offset.
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const pinnedIds = pinnedKey.split("|").filter(Boolean);
+    let frame = 0;
+
+    const measure = () => {
+      const boardRect = board.getBoundingClientRect();
+      if (boardRect.width === 0 || boardRect.height === 0) return;
+      const next: Record<string, BoardPoint> = {};
+      pinnedIds.forEach((id) => {
+        const cardEl = cardRefs.current[id];
+        if (!cardEl) return;
+        const pinEl = cardEl.querySelector<HTMLElement>(".pushpin-head");
+        const pinRect = (pinEl ?? cardEl).getBoundingClientRect();
+        next[id] = {
+          x:
+            ((pinRect.left + pinRect.width / 2 - boardRect.left) /
+              boardRect.width) *
+            100,
+          y:
+            ((pinRect.top + pinRect.height / 2 - boardRect.top) /
+              boardRect.height) *
+            100,
+        };
+      });
+      setPinAnchors((prev) => {
+        const prevKeys = Object.keys(prev);
+        const nextKeys = Object.keys(next);
+        if (
+          prevKeys.length === nextKeys.length &&
+          nextKeys.every(
+            (id) =>
+              prev[id] &&
+              Math.abs(prev[id].x - next[id].x) < 0.02 &&
+              Math.abs(prev[id].y - next[id].y) < 0.02
+          )
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    };
+
+    const scheduleMeasure = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measure);
+    };
+
+    measure();
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(scheduleMeasure)
+        : null;
+    observer?.observe(board);
+    pinnedIds.forEach((id) => {
+      const cardEl = cardRefs.current[id];
+      if (cardEl) observer?.observe(cardEl);
+    });
+    window.addEventListener("resize", scheduleMeasure);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
+    };
+  }, [pinnedKey, pinPositions, levelConfig.level]);
 
   const allRequiredPinned = levelConfig.requiredEvidenceIds.every((id) =>
     discoveredEvidence.includes(id)
@@ -52,9 +147,57 @@ export function Pinboard({
     pinConnections
   );
 
-  const getPosition = (cardId: string, fallbackX: number, fallbackY: number): PinPosition => {
+  const getPosition = (
+    cardId: string,
+    fallbackX: number,
+    fallbackY: number
+  ): PinPosition => {
     return pinPositions[cardId] ?? { x: fallbackX, y: fallbackY };
   };
+
+  const getAnchor = (
+    cardId: string,
+    fallbackX: number,
+    fallbackY: number
+  ): BoardPoint => {
+    return pinAnchors[cardId] ?? { x: fallbackX + 17, y: fallbackY + 2 };
+  };
+
+  const connectionLines: ConnectionLine[] = [];
+  pinConnections.forEach((conn, idx) => {
+    const fromCard = pinnedCards.find((c) => c.id === conn.from);
+    const toCard = pinnedCards.find((c) => c.id === conn.to);
+    if (!fromCard || !toCard) return;
+
+    const p1 = getPosition(fromCard.id, fromCard.defaultX, fromCard.defaultY);
+    const p2 = getPosition(toCard.id, toCard.defaultX, toCard.defaultY);
+    const a = getAnchor(fromCard.id, p1.x, p1.y);
+    const b = getAnchor(toCard.id, p2.x, p2.y);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const sag = Math.min(5.5, Math.hypot(dx, dy) * 0.1 + 0.9);
+    const c1 = { x: a.x + dx * 0.3, y: a.y + dy * 0.3 + sag };
+    const c2 = { x: a.x + dx * 0.7, y: a.y + dy * 0.7 + sag };
+    const mid = {
+      x: (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8,
+      y: (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8,
+    };
+    const path = `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} C ${c1.x.toFixed(
+      2
+    )} ${c1.y.toFixed(2)}, ${c2.x.toFixed(2)} ${c2.y.toFixed(
+      2
+    )}, ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
+
+    connectionLines.push({
+      key: `${conn.from}-${conn.to}-${idx}`,
+      fromId: conn.from,
+      toId: conn.to,
+      fromTitle: fromCard.title,
+      toTitle: toCard.title,
+      path,
+      mid,
+    });
+  });
 
   const handleCardClick = (cardId: string) => {
     if (toolMode !== "marker") return;
@@ -78,11 +221,22 @@ export function Pinboard({
 
   const handlePointerMove = (e: React.PointerEvent, cardId: string) => {
     if (draggingId !== cardId || !boardRef.current) return;
-    const rect = boardRef.current.getBoundingClientRect();
-    const rawX = ((e.clientX - rect.left) / rect.width) * 100 - 16;
-    const rawY = ((e.clientY - rect.top) / rect.height) * 100 - 6;
-    const clampedX = Math.max(4, Math.min(64, rawX));
-    const clampedY = Math.max(5, Math.min(76, rawY));
+    const boardRect = boardRef.current.getBoundingClientRect();
+    if (boardRect.width === 0 || boardRect.height === 0) return;
+    const cardEl = cardRefs.current[cardId];
+    const cardWidthPct = cardEl
+      ? (cardEl.offsetWidth / boardRect.width) * 100
+      : 34;
+    const cardHeightPct = cardEl
+      ? (cardEl.offsetHeight / boardRect.height) * 100
+      : 24;
+    const rawX =
+      ((e.clientX - boardRect.left) / boardRect.width) * 100 - cardWidthPct / 2;
+    const rawY = ((e.clientY - boardRect.top) / boardRect.height) * 100 - 6;
+    const maxX = Math.max(2, 98 - cardWidthPct);
+    const maxY = Math.max(4, 98 - cardHeightPct);
+    const clampedX = Math.max(2, Math.min(maxX, rawX));
+    const clampedY = Math.max(1, Math.min(maxY, rawY));
     onUpdatePosition(cardId, { x: clampedX, y: clampedY });
   };
 
@@ -102,6 +256,8 @@ export function Pinboard({
             {toolMode === "marker"
               ? selectedPinId
                 ? "Select a second pin to draw a red marker line"
+                : pinConnections.length > 0
+                ? "Red Marker active: click two pins to connect · × on a line removes it"
                 : "Red Marker active: click two pinned cards to connect them"
               : reviewReady
               ? `${pinnedCards.length} pinned · All key clues form one chain, review unlocked`
@@ -129,35 +285,25 @@ export function Pinboard({
         className="pinboard-surface"
         style={{ backgroundImage: "url('/images/corkboard.png')" }}
       >
-        {/* Red Marker / String SVG Layer */}
+        {/* Red Marker / String SVG Layer (behind the pinned cards) */}
         <svg
           className="pinboard-strings-svg"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          {pinConnections.map((conn, idx) => {
-            const fromCard = pinnedCards.find((c) => c.id === conn.from);
-            const toCard = pinnedCards.find((c) => c.id === conn.to);
-            if (!fromCard || !toCard) return null;
-
-            const p1 = getPosition(fromCard.id, fromCard.defaultX, fromCard.defaultY);
-            const p2 = getPosition(toCard.id, toCard.defaultX, toCard.defaultY);
-
-            return (
-              <line
-                key={`${conn.from}-${conn.to}-${idx}`}
-                x1={p1.x + 15}
-                y1={p1.y + 2}
-                x2={p2.x + 15}
-                y2={p2.y + 2}
-                stroke="#b82924"
-                strokeWidth="0.7"
-                strokeLinecap="round"
-                opacity="0.92"
-              />
-            );
-          })}
+          {connectionLines.map((line) => (
+            <path
+              key={line.key}
+              d={line.path}
+              fill="none"
+              stroke="#b82924"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              opacity="0.92"
+            />
+          ))}
         </svg>
 
         {pinnedCards.length === 0 ? (
@@ -177,6 +323,9 @@ export function Pinboard({
             return (
               <button
                 key={card.id}
+                ref={(el) => {
+                  cardRefs.current[card.id] = el;
+                }}
                 type="button"
                 className={`pinned-card kind-${card.kind}${
                   isSelected ? " marker-selected" : ""
@@ -197,6 +346,26 @@ export function Pinboard({
             );
           })
         )}
+
+        {toolMode === "marker" &&
+          connectionLines.map((line) => (
+            <button
+              key={`delete-${line.key}`}
+              type="button"
+              className="connection-delete-btn"
+              style={{ left: `${line.mid.x}%`, top: `${line.mid.y}%` }}
+              aria-label={`Remove connection between ${line.fromTitle} and ${line.toTitle}`}
+              title="Remove connection"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveConnection(line.fromId, line.toId);
+              }}
+            >
+              <span className="connection-delete-dot" aria-hidden="true">
+                ×
+              </span>
+            </button>
+          ))}
       </div>
     </section>
   );

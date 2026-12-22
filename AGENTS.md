@@ -7,7 +7,7 @@ Project rules and conventions for **After the Tone**.
 - Architecture: Client-side only. No backend, database, accounts, external APIs, analytics, or paid services.
 - No live AI calls.
 - Dependencies: Keep minimal (`next`, `react`, `react-dom`, TypeScript, ESLint).
-- Assets: Original local CSS and inline SVGs only. No external image/font CDNs.
+- Assets: Original local CSS, inline SVGs, and locally generated raster images under `public/` only. No external image/font CDNs.
 - Controls: Do not create fake functional controls (e.g., no play button on the Music playlist).
 - Persistence: Use `localStorage` defensively (`try/catch`) with a clear fallback notice if unavailable.
 
@@ -30,3 +30,8 @@ Project rules and conventions for **After the Tone**.
 - Required clues (`messages`, `notes`, `photos`) must be marked discovered only when the player opens the specific relevant item, not merely the app icon.
 - Keep the review screen concise and neutral, summarizing only facts present in the phone.
 - Both endings (A and B) must remain restrained and balanced without labeling either as right or wrong.
+
+## Version Control
+- This repo is a git repository. After making a significant change, commit the work with a clear, scoped commit message that describes what changed.
+- Leave generated build output (`out/`) and caches (`.next/`) to the existing `.gitignore` rules; do not force-add ignored files.
+- Keep the hidden `.freebuff/project-id` file untouched and uncommitted.

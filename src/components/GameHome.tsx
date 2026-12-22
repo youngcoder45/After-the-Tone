@@ -15,7 +15,11 @@ export interface HomeCaseSummary {
 }
 
 interface GameHomeProps {
-  soundEnabled: boolean;
+  allSoundOn: boolean;
+  musicEnabled: boolean;
+  sfxEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
   hasAnyProgress: boolean;
   solvedCount: number;
   totalLevels: number;
@@ -24,7 +28,11 @@ interface GameHomeProps {
   storageAvailable: boolean;
   onStart: () => void;
   onOpenCase: (level: LevelNumber) => void;
-  onToggleSound: () => void;
+  onToggleAllSound: () => void;
+  onToggleMusic: () => void;
+  onToggleSfx: () => void;
+  onMusicVolumeChange: (volume: number) => void;
+  onSfxVolumeChange: (volume: number) => void;
   onResetAll: () => void;
 }
 
@@ -42,7 +50,7 @@ const TOOLS = [
   {
     name: "Red Marker",
     tag: "Link the chain",
-    text: "Click one pinned key clue, then a second one, to draw a marker line. Every key clue must join the same chain.",
+    text: "Click one pinned key clue, then a second one, to draw a marker line. Every key clue must join the same chain. In Red Marker mode, click × on a line to remove just that link.",
   },
 ];
 
@@ -54,8 +62,8 @@ const PLAY_STEPS = [
   },
   {
     number: "02",
-    title: "Search the recovered phone",
-    text: "The phone works like a small real device. Open Messages, Notes, Photos, Calendar, Music, Mail, Maps, Voice Memos, and Files. Scroll every list, open threads and attachments, and read the small details. Different cases unlock different apps.",
+    title: "Unlock and search the recovered phone",
+    text: "The phone starts on a lock screen. Read the case note and notifications, then enter the four-digit passcode hinted in the case briefing. Once unlocked, open Messages, Notes, Photos, Calendar, Music, Mail, Maps, Voice Memos, and Files. Scroll every list, open threads and attachments, and read the small details. Different cases unlock different apps.",
   },
   {
     number: "03",
@@ -74,8 +82,30 @@ const PLAY_STEPS = [
   },
 ];
 
+const DESK_FEATURES = [
+  {
+    index: "I",
+    title: "Five recovered phones",
+    text: "Each device is locked, read-only, and carrying its own quiet version of events.",
+  },
+  {
+    index: "II",
+    title: "One evidence board",
+    text: "Pin the details that matter, then join every key clue with red marker.",
+  },
+  {
+    index: "III",
+    title: "Two defensible choices",
+    text: "Every file ends with a decision. Neither ending is marked right or wrong.",
+  },
+];
+
 export function GameHome({
-  soundEnabled,
+  allSoundOn,
+  musicEnabled,
+  sfxEnabled,
+  musicVolume,
+  sfxVolume,
   hasAnyProgress,
   solvedCount,
   totalLevels,
@@ -84,7 +114,11 @@ export function GameHome({
   storageAvailable,
   onStart,
   onOpenCase,
-  onToggleSound,
+  onToggleAllSound,
+  onToggleMusic,
+  onToggleSfx,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
   onResetAll,
 }: GameHomeProps) {
   const [panel, setPanel] = useState<"howto" | "settings" | null>(null);
@@ -102,21 +136,34 @@ export function GameHome({
           <span className="home-brand-mark" aria-hidden="true">
             AT
           </span>
-          <h1 className="site-title">After the Tone</h1>
+          <div>
+            <h1 className="site-title">After the Tone</h1>
+            <p className="home-brand-sub">Recovered Devices Bureau · Case Desk</p>
+          </div>
         </div>
-        <p className="home-topbar-note">
-          A five-case mystery told through recovered phones
-        </p>
+        <div className="home-topbar-right">
+          <p className="home-topbar-note">
+            A five-case mystery told through recovered phones
+          </p>
+          <span className="home-topbar-stamp" aria-hidden="true">
+            Case desk · open
+          </span>
+        </div>
       </header>
 
       <section className="home-hero" aria-labelledby="home-hero-title">
         <div className="home-hero-copy">
-          <p className="home-kicker">Recovered devices · Case desk</p>
+          <div className="home-hero-meta">
+            <p className="home-kicker">Recovered devices · Case desk</p>
+            <span className="home-desk-stamp" aria-hidden="true">
+              Intake · {solvedCount} / {totalLevels} closed
+            </span>
+          </div>
           <h2 id="home-hero-title" className="home-heading">
             Every phone remembers what someone tried to forget.
           </h2>
           <p className="home-lead">
-            Five unlocked phones are waiting on the desk. Open each one, read
+            Five recovered phones are waiting on the desk. Unlock each one, read
             the messages and notes, pin the clues that matter, and link them
             into one chain before you decide what to send. Every case ends with
             a choice, not an easy answer.
@@ -186,7 +233,7 @@ export function GameHome({
         <aside className="home-docket" aria-label="Case docket">
           <div className="home-docket-head">
             <div>
-              <span className="home-docket-kicker">Case docket</span>
+              <span className="home-docket-kicker">Case docket · desk index</span>
               <h3 className="home-docket-title">Choose a recovered phone</h3>
             </div>
             <span className="home-docket-count">
@@ -208,10 +255,12 @@ export function GameHome({
                     type="button"
                     className={`docket-case${isCurrent ? " current" : ""}${
                       item.solved ? " solved" : ""
-                    }`}
+                    }${item.started && !item.solved ? " started" : ""}`}
                     onClick={() => onOpenCase(item.level)}
+                    aria-label={`${item.caseCode}: ${item.title}. ${statusLabel}.`}
                   >
                     <span className="docket-num" aria-hidden="true">
+                      <span className="docket-num-label">File</span>
                       {String(item.level).padStart(2, "0")}
                     </span>
                     <span className="docket-info">
@@ -222,8 +271,31 @@ export function GameHome({
                       <span className="docket-owner">
                         {item.owner} · {item.ownerRole}
                       </span>
+                      {item.started && (
+                        <span
+                          className="docket-progress"
+                          aria-hidden="true"
+                        >
+                          <span
+                            className="docket-progress-fill"
+                            style={{
+                              width: `${Math.round(
+                                (item.discoveredCount /
+                                  Math.max(1, item.requiredCount)) *
+                                  100
+                              )}%`,
+                            }}
+                          />
+                        </span>
+                      )}
                     </span>
-                    <span className="docket-status">{statusLabel}</span>
+                    <span
+                      className={`docket-status${
+                        item.solved ? " solved" : item.started ? " active" : ""
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
                   </button>
                 </li>
               );
@@ -250,6 +322,20 @@ export function GameHome({
         </aside>
       </section>
 
+      <section className="home-desk-strip" aria-label="About the case desk">
+        {DESK_FEATURES.map((feature) => (
+          <article key={feature.index} className="home-desk-card">
+            <span className="home-desk-index" aria-hidden="true">
+              {feature.index}
+            </span>
+            <div>
+              <h3 className="home-desk-title">{feature.title}</h3>
+              <p className="home-desk-text">{feature.text}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
       {panel === "howto" && (
         <section
           className="home-panel home-guide"
@@ -258,7 +344,7 @@ export function GameHome({
         >
           <div className="home-panel-head">
             <div>
-              <p className="home-kicker">Field manual</p>
+              <p className="home-kicker">Field manual · Desk procedure</p>
               <h3 className="home-panel-title">How to Play</h3>
             </div>
             <button
@@ -296,7 +382,12 @@ export function GameHome({
             <div className="guide-tool-grid">
               {TOOLS.map((tool) => (
                 <article key={tool.name} className="guide-tool">
-                  <span className={`guide-tool-swatch ${tool.name.toLowerCase().replace(" ", "-")}`} aria-hidden="true" />
+                  <span
+                    className={`guide-tool-swatch ${tool.name
+                      .toLowerCase()
+                      .replace(" ", "-")}`}
+                    aria-hidden="true"
+                  />
                   <span className="guide-tool-tag">{tool.tag}</span>
                   <h5 className="guide-tool-name">{tool.name}</h5>
                   <p className="guide-tool-text">{tool.text}</p>
@@ -312,13 +403,13 @@ export function GameHome({
             </div>
             <div className="guide-rule-examples">
               <p>
-                <strong>Unlocks:</strong> A-B-C-D, or B-D-A-C. Every key clue
-                is connected to the others through at least one line.
+                <strong>Unlocks:</strong> A-B-C-D, or B-D-A-C. Every key clue is
+                connected to the others through at least one line.
               </p>
               <p>
                 <strong>Does not unlock:</strong> A-B and C-D. Those are two
-                separate pairs, even though every clue has a line. Add one
-                line between any clue in each pair, such as B-C.
+                separate pairs, even though every clue has a line. Add one line
+                between any clue in each pair, such as B-C.
               </p>
             </div>
           </div>
@@ -336,9 +427,10 @@ export function GameHome({
                   case has one hint per key clue.
                 </li>
                 <li>
-                  You can drag pinned cards to tidy the board, or clear the
-                  marker lines and draw the chain again. Clearing lines does not
-                  remove pinned clues.
+                  You can drag pinned cards to tidy the board, remove one marker
+                  line with × in Red Marker mode, or clear all marker lines and
+                  draw the chain again. Clearing lines does not remove pinned
+                  clues.
                 </li>
                 <li>
                   The case timer runs only while the phone is open. Progress is
@@ -384,7 +476,7 @@ export function GameHome({
         >
           <div className="home-panel-head">
             <div>
-              <p className="home-kicker">Preferences</p>
+              <p className="home-kicker">Desk preferences</p>
               <h3 className="home-panel-title">Settings</h3>
             </div>
             <button
@@ -396,22 +488,98 @@ export function GameHome({
             </button>
           </div>
 
-          <div className="home-setting-row">
+          <div className="home-setting-row home-setting-row-master">
             <div>
-              <span className="home-setting-label">Sound</span>
+              <span className="home-setting-label">All sounds</span>
               <span className="home-setting-hint">
-                Quiet room music made in your browser, plus pin, tap, and
-                unlock sounds. Audio starts after your first click.
+                One master switch for the room music and all interaction
+                sounds. The same control sits beside Main Menu during a case.
               </span>
             </div>
             <button
               type="button"
               className="home-setting-btn"
-              aria-pressed={soundEnabled}
-              onClick={onToggleSound}
+              aria-pressed={allSoundOn}
+              onClick={onToggleAllSound}
             >
-              {soundEnabled ? "Sound: On" : "Sound: Off"}
+              {allSoundOn ? "All Sounds: On" : "All Sounds: Off"}
             </button>
+          </div>
+
+          <div className="home-setting-row">
+            <div>
+              <span className="home-setting-label">Music</span>
+              <span className="home-setting-hint">
+                Quiet noir ambient loop. Starts after your first click and
+                fades out when switched off.
+              </span>
+            </div>
+            <div className="home-setting-controls">
+              <button
+                type="button"
+                className="home-setting-btn"
+                aria-pressed={musicEnabled}
+                onClick={onToggleMusic}
+              >
+                {musicEnabled ? "Music: On" : "Music: Off"}
+              </button>
+              <label className="home-setting-volume">
+                <span className="home-setting-volume-label">Volume</span>
+                <input
+                  type="range"
+                  className="home-setting-range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Math.round(musicVolume * 100)}
+                  aria-label="Music volume"
+                  onChange={(e) =>
+                    onMusicVolumeChange(Number(e.target.value) / 100)
+                  }
+                />
+                <span className="home-setting-value">
+                  {Math.round(musicVolume * 100)}%
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div className="home-setting-row">
+            <div>
+              <span className="home-setting-label">Sound effects</span>
+              <span className="home-setting-hint">
+                Tap feedback, pin and paper sounds, page turns, keypad taps,
+                passcode deny, and unlock chimes.
+              </span>
+            </div>
+            <div className="home-setting-controls">
+              <button
+                type="button"
+                className="home-setting-btn"
+                aria-pressed={sfxEnabled}
+                onClick={onToggleSfx}
+              >
+                {sfxEnabled ? "Effects: On" : "Effects: Off"}
+              </button>
+              <label className="home-setting-volume">
+                <span className="home-setting-volume-label">Volume</span>
+                <input
+                  type="range"
+                  className="home-setting-range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Math.round(sfxVolume * 100)}
+                  aria-label="Sound effects volume"
+                  onChange={(e) =>
+                    onSfxVolumeChange(Number(e.target.value) / 100)
+                  }
+                />
+                <span className="home-setting-value">
+                  {Math.round(sfxVolume * 100)}%
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="home-setting-row">

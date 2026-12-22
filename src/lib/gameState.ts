@@ -35,9 +35,15 @@ export interface LevelProgress {
 
 export interface MultiLevelGameState {
   currentLevel: LevelNumber;
-  soundEnabled: boolean;
+  musicEnabled: boolean;
+  sfxEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
   levels: Record<LevelNumber, LevelProgress>;
 }
+
+export const DEFAULT_MUSIC_VOLUME = 0.35;
+export const DEFAULT_SFX_VOLUME = 0.8;
 
 export const STORAGE_KEY = "after-the-tone-pinboard-v3";
 
@@ -60,7 +66,10 @@ export function createEmptyLevelProgress(): LevelProgress {
 
 export const INITIAL_GAME_STATE: MultiLevelGameState = {
   currentLevel: 1,
-  soundEnabled: true,
+  musicEnabled: true,
+  sfxEnabled: true,
+  musicVolume: DEFAULT_MUSIC_VOLUME,
+  sfxVolume: DEFAULT_SFX_VOLUME,
   levels: {
     1: createEmptyLevelProgress(),
     2: createEmptyLevelProgress(),
@@ -153,7 +162,9 @@ export function loadSavedState(): {
       return { state: INITIAL_GAME_STATE, storageAvailable: true };
     }
 
-    const parsed = JSON.parse(raw) as Partial<MultiLevelGameState>;
+    const parsed = JSON.parse(raw) as Partial<MultiLevelGameState> & {
+      soundEnabled?: unknown;
+    };
     const currentLevel: LevelNumber = LEVEL_NUMBERS.includes(
       parsed.currentLevel as LevelNumber
     )
@@ -261,11 +272,26 @@ export function loadSavedState(): {
       };
     };
 
+    const legacySoundEnabled =
+      typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true;
+    const clampVolume = (value: unknown, fallback: number): number => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+      return Math.max(0, Math.min(1, value));
+    };
+
     return {
       state: {
         currentLevel,
-        soundEnabled:
-          typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true,
+        musicEnabled:
+          typeof parsed.musicEnabled === "boolean"
+            ? parsed.musicEnabled
+            : legacySoundEnabled,
+        sfxEnabled:
+          typeof parsed.sfxEnabled === "boolean"
+            ? parsed.sfxEnabled
+            : legacySoundEnabled,
+        musicVolume: clampVolume(parsed.musicVolume, DEFAULT_MUSIC_VOLUME),
+        sfxVolume: clampVolume(parsed.sfxVolume, DEFAULT_SFX_VOLUME),
         levels: {
           1: sanitizeLevel(1),
           2: sanitizeLevel(2),

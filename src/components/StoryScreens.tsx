@@ -14,9 +14,24 @@ export function ReviewScreen({
   onChoose,
 }: ReviewScreenProps) {
   return (
-    <main className="story-card">
-      <p className="story-kicker">{levelConfig.caseCode} · Review</p>
-      <h2 className="story-title">What you found</h2>
+    <main className="story-card story-card-review">
+      <div className="story-file-head">
+        <div>
+          <p className="story-kicker">
+            {levelConfig.caseCode} · Case file review
+          </p>
+          <h2 className="story-title">What you found</h2>
+          <p className="story-subtitle">
+            {levelConfig.title} · {levelConfig.owner}, {levelConfig.ownerRole}
+          </p>
+        </div>
+        <div className="story-file-stamp" aria-hidden="true">
+          <span>Review</span>
+          <strong>Ready</strong>
+          <span>Chain verified</span>
+        </div>
+      </div>
+
       <div className="story-prose">
         <p>
           Before deciding how to respond, you review the key evidence from{" "}
@@ -24,20 +39,43 @@ export function ReviewScreen({
         </p>
       </div>
 
-      <ul className="evidence-list" aria-label="Discovered evidence summary">
-        {levelConfig.reviewSummary.map((item, idx) => (
-          <li key={idx} className="evidence-item">
-            <span className="evidence-source">{item.source}</span>
-            <p className="evidence-fact">{item.fact}</p>
-          </li>
-        ))}
-      </ul>
+      <div className="review-layout">
+        <ol className="evidence-list" aria-label="Discovered evidence summary">
+          {levelConfig.reviewSummary.map((item, idx) => (
+            <li key={idx} className="evidence-item">
+              <span className="evidence-exhibit" aria-hidden="true">
+                Exhibit {String.fromCharCode(65 + idx)}
+              </span>
+              <div className="evidence-body">
+                <span className="evidence-source">{item.source}</span>
+                <p className="evidence-fact">{item.fact}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-      <div className="story-prose">
+        <aside className="review-chain-card" aria-label="Evidence chain status">
+          <span className="review-chain-kicker">Evidence chain</span>
+          <p className="review-chain-count">
+            {levelConfig.requiredEvidenceIds.length} key clues
+          </p>
+          <ul className="review-chain-list">
+            <li>Every key clue is pinned to the board.</li>
+            <li>All pinned key clues form one connected chain.</li>
+            <li>Extra cards do not affect this review.</li>
+          </ul>
+          <p className="review-chain-note">
+            Nothing in the phone has been changed. Both choices below are
+            presented as written; neither is marked right or wrong.
+          </p>
+        </aside>
+      </div>
+
+      <div className="story-prose review-prompt-block">
         <p>{levelConfig.reviewPrompt}</p>
       </div>
 
-      <div className="choice-group">
+      <div className="choice-group" role="group" aria-label="Choose a response">
         <button
           type="button"
           className="choice-button"
@@ -47,6 +85,7 @@ export function ReviewScreen({
           <span className="choice-text">
             {levelConfig.endings.A.choiceLabel}
           </span>
+          <span className="choice-hint">Choose this response</span>
         </button>
         <button
           type="button"
@@ -57,6 +96,7 @@ export function ReviewScreen({
           <span className="choice-text">
             {levelConfig.endings.B.choiceLabel}
           </span>
+          <span className="choice-hint">Choose this response</span>
         </button>
       </div>
 
@@ -95,21 +135,59 @@ export function EndingScreen({
 
   return (
     <main className="story-card story-card-ending">
-      <span className="ending-stamp" aria-hidden="true">
-        Case closed
-      </span>
-      <p className="story-kicker">{levelConfig.caseCode} · Resolution</p>
-      <h2 className="story-title">{ending.heading}</h2>
-      <div className="story-prose">
-        {ending.paragraphs.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
+      <div className="ending-letter">
+        <div className="ending-letter-head">
+          <div>
+            <p className="story-kicker">
+              {levelConfig.caseCode} · Resolution · Epilogue
+            </p>
+            <p className="ending-case-line">
+              {levelConfig.title} · {levelConfig.owner}
+            </p>
+          </div>
+          <span className="ending-stamp" aria-hidden="true">
+            Case closed
+          </span>
+        </div>
+
+        <div className="ending-choice-recap">
+          <span className="ending-choice-tag">Option {choice}</span>
+          <span className="ending-choice-text">{ending.choiceLabel}</span>
+        </div>
+
+        <h2 className="story-title">{ending.heading}</h2>
+        <div className="story-prose ending-prose">
+          {ending.paragraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
+
+        <div className="ending-signoff" aria-hidden="true">
+          <span>Recovered Devices Bureau</span>
+          <span>File closed · {levelConfig.caseCode}</span>
+        </div>
       </div>
 
       <div className="ending-stats-row">
-        <span>Time taken: {formatDuration(elapsedSeconds)}</span>
-        <span>Hints used: {hintsUsed}</span>
+        <div className="ending-stat">
+          <span className="ending-stat-label">Time on case</span>
+          <span className="ending-stat-value">
+            {formatDuration(elapsedSeconds)}
+          </span>
+        </div>
+        <div className="ending-stat">
+          <span className="ending-stat-label">Hints used</span>
+          <span className="ending-stat-value">{hintsUsed}</span>
+        </div>
+        <div className="ending-stat">
+          <span className="ending-stat-label">Decision</span>
+          <span className="ending-stat-value">Option {choice}</span>
+        </div>
       </div>
+
+      <p className="ending-neutral-note">
+        Both responses are complete endings. Neither is marked right or wrong.
+      </p>
 
       <div className="story-actions">
         {nextLevel && onNextLevel && (

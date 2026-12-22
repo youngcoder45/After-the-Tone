@@ -1,5 +1,6 @@
 # build output
 dist/
+out/
 # generated types
 .astro/
 # dependencies
@@ -15,6 +16,7 @@ pnpm-debug.log*
 .env.production
 # macOS-specific files
 .DS_Store
-docs/
-audit_n_plan.md
 *plan.md
+
+# commit policy
+# After every significant change in this repo, commit the work (see AGENTS.md).

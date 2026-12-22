@@ -91,7 +91,7 @@ export function MessagesApp({
             ))}
           </div>
         </div>
-        <div className="msg-compose-readonly" aria-label="Read-only message field">
+        <div className="msg-compose-readonly" aria-label="Message field">
           {canHighlight && !isHighlighted ? (
             <button
               type="button"
@@ -102,9 +102,7 @@ export function MessagesApp({
             </button>
           ) : (
             <span className="msg-compose-pill">
-              {isHighlighted
-                ? "Pinned to Evidence Board"
-                : "Recovered device · Read-only thread"}
+              {isHighlighted ? "Pinned to Evidence Board" : ""}
             </span>
           )}
         </div>

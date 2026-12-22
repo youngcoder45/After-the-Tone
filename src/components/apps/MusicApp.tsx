@@ -5,62 +5,65 @@ import { BackArrowIcon } from "@/components/Icons";
 interface MusicAppProps {
   playlistTitle: string;
   playlistSubtitle: string;
+  playlistCover?: string;
   tracks: PlaylistTrack[];
   playlists?: Playlist[];
   onBackHome: () => void;
 }
 
-const COVER_VARIANTS = [
-  { bg: "#2a2438", ring: "#5f5178", label: "#ded8cb" },
-  { bg: "#1f3136", ring: "#4f7b78", label: "#e3ddd0" },
-  { bg: "#33272a", ring: "#8a5d5b", label: "#eadfd2" },
-  { bg: "#253049", ring: "#587099", label: "#dfe4ec" },
-];
-
-function CoverArt({ index, size = 78 }: { index: number; size?: number }) {
-  const colors = COVER_VARIANTS[index % COVER_VARIANTS.length];
+function CoverImage({
+  src,
+  alt,
+  size = 64,
+  className = "",
+}: {
+  src?: string;
+  alt: string;
+  size?: number;
+  className?: string;
+}) {
+  if (!src) {
+    return (
+      <span
+        className={`music-cover-fallback ${className}`}
+        style={{ width: size, height: size }}
+        role="img"
+        aria-label={alt}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width={Math.round(size * 0.42)}
+          height={Math.round(size * 0.42)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 18V6l10-2v12" />
+          <circle cx="6.5" cy="18" r="2.5" />
+          <circle cx="16.5" cy="16" r="2.5" />
+        </svg>
+      </span>
+    );
+  }
   return (
-    <svg
-      viewBox="0 0 80 80"
+    <img
+      src={src}
+      alt={alt}
       width={size}
       height={size}
-      className="music-cover-svg"
-      aria-hidden="true"
-    >
-      <rect width="80" height="80" rx="10" fill={colors.bg} />
-      <circle
-        cx="40"
-        cy="40"
-        r="25"
-        fill="none"
-        stroke={colors.ring}
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="40"
-        cy="40"
-        r="17"
-        fill="none"
-        stroke={colors.ring}
-        strokeWidth="1"
-        opacity="0.7"
-      />
-      <circle cx="40" cy="40" r="7" fill={colors.label} />
-      <circle cx="40" cy="40" r="2" fill={colors.bg} />
-      <path
-        d="M14 18h12M14 23h7M54 58h12M60 63h6"
-        stroke={colors.label}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-    </svg>
+      loading="lazy"
+      className={`music-cover-img ${className}`}
+    />
   );
 }
 
 export function MusicApp({
   playlistTitle,
   playlistSubtitle,
+  playlistCover,
   tracks,
   playlists = [],
   onBackHome,
@@ -71,11 +74,12 @@ export function MusicApp({
         id: "saved-offline",
         title: playlistTitle,
         subtitle: playlistSubtitle,
+        cover: playlistCover,
         tracks,
       },
       ...playlists,
     ],
-    [playlistTitle, playlistSubtitle, tracks, playlists]
+    [playlistTitle, playlistSubtitle, playlistCover, tracks, playlists]
   );
 
   const [selectedId, setSelectedId] = useState(library[0]?.id ?? "");
@@ -105,6 +109,7 @@ export function MusicApp({
           ...track,
           playlistId: item.id,
           playlistTitle: item.title,
+          playlistCover: item.cover,
         }))
       )
       .filter(
@@ -117,7 +122,6 @@ export function MusicApp({
   }, [library, selected, query]);
 
   if (!selected) return null;
-  const selectedIndex = library.findIndex((item) => item.id === selected.id);
 
   return (
     <div className="app-view-enter music-app">
@@ -175,11 +179,11 @@ export function MusicApp({
 
         <section aria-label="Playlists">
           <div className="music-section-head">
-            <h2 className="music-section-title">Playlists</h2>
+            <h2 className="music-section-title">Your playlists</h2>
             <span className="music-section-count">{library.length} saved</span>
           </div>
           <div className="music-playlist-shelf">
-            {library.map((item, idx) => {
+            {library.map((item) => {
               const isSelected = item.id === selected.id;
               return (
                 <button
@@ -194,10 +198,15 @@ export function MusicApp({
                     setQuery("");
                   }}
                 >
-                  <CoverArt index={idx} size={64} />
+                  <CoverImage
+                    src={item.cover}
+                    alt={`${item.title} cover art`}
+                    size={96}
+                    className="music-shelf-cover"
+                  />
                   <span className="music-playlist-name">{item.title}</span>
                   <span className="music-playlist-meta">
-                    {item.tracks.length} songs
+                    Playlist · {item.tracks.length} songs
                   </span>
                 </button>
               );
@@ -210,12 +219,20 @@ export function MusicApp({
           aria-label={`Playlist: ${selected.title}`}
         >
           <div className="music-cover-art">
-            <CoverArt index={selectedIndex} size={92} />
+            <CoverImage
+              src={selected.cover}
+              alt={`${selected.title} cover art`}
+              size={132}
+              className="music-hero-cover"
+            />
           </div>
           <div className="music-hero-text">
             <span className="music-badge">Offline playlist</span>
             <h2 className="playlist-title">{selected.title}</h2>
             <p className="playlist-sub">{selected.subtitle}</p>
+            <p className="music-hero-meta">
+              {selected.tracks.length} tracks · Downloaded to this phone
+            </p>
           </div>
         </section>
 
@@ -263,23 +280,14 @@ export function MusicApp({
               {moreTracks.map((track) => (
                 <li
                   key={`${track.playlistId}-${track.id}`}
-                  className="music-track-row"
+                  className="music-track-row music-track-row-library"
                 >
-                  <span className="music-track-num" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 16 16"
-                      width="12"
-                      height="12"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    >
-                      <path d="M6 12.5V4l6-1.2v8.2" />
-                      <circle cx="4.2" cy="12.5" r="1.8" />
-                      <circle cx="10.2" cy="11" r="1.8" />
-                    </svg>
-                  </span>
+                  <CoverImage
+                    src={track.playlistCover}
+                    alt=""
+                    size={38}
+                    className="music-track-thumb"
+                  />
                   <span className="music-track-info">
                     <span className="music-track-title">{track.title}</span>
                     <span className="music-track-artist">
@@ -295,10 +303,6 @@ export function MusicApp({
           </section>
         )}
 
-        <p className="music-readonly-note">
-          Saved for offline listening. This recovered device has no audio
-          output, so playback controls are unavailable.
-        </p>
       </div>
     </div>
   );

@@ -16,6 +16,23 @@ const WAVE_BARS = [
   56, 46, 28, 36, 22,
 ];
 
+const MINI_WAVES = [
+  [22, 48, 30, 66, 40, 78, 52, 28, 60, 36, 70, 44],
+  [36, 60, 28, 74, 50, 32, 66, 42, 80, 34, 58, 26],
+  [28, 52, 70, 38, 62, 30, 76, 46, 34, 68, 40, 24],
+];
+
+function MiniWave({ index }: { index: number }) {
+  const bars = MINI_WAVES[index % MINI_WAVES.length];
+  return (
+    <span className="vm-mini-wave" aria-hidden="true">
+      {bars.map((height, barIdx) => (
+        <span key={barIdx} style={{ height: `${height}%` }} />
+      ))}
+    </span>
+  );
+}
+
 export function VoiceMemosApp({
   memos,
   toolMode,
@@ -69,6 +86,10 @@ export function VoiceMemosApp({
           <p className="vm-meta-line">
             {selectedMemo.recordedAt} · {selectedMemo.duration} · Transcript
           </p>
+          <div className="vm-transcript-head" aria-hidden="true">
+            <span>Transcript</span>
+            <span>{selectedMemo.segments.length} segments</span>
+          </div>
           <div
             className={`vm-transcript-stack clue-target${
               canHighlight ? " highlight-target" : ""
@@ -115,28 +136,37 @@ export function VoiceMemosApp({
         <h1 className="app-title vm-title">Voice Memos</h1>
       </div>
       <div className="screen-body vm-dark-body">
-        <div className="list-stack">
-          {memos.map((memo) => (
-            <button
-              key={memo.id}
-              type="button"
-              className="vm-list-row"
-              onClick={() => {
-                setSelectedMemo(memo);
-                setActiveSegmentIdx(0);
-              }}
-            >
-              <div className="list-card-top">
-                <span className="vm-row-title">{memo.title}</span>
-                <span className="vm-row-dur">{memo.duration}</span>
-              </div>
-              <p className="vm-row-sub">
-                {memo.recordedAt} · Tap to read transcript
-              </p>
-            </button>
-          ))}
+          <div className="vm-list-head">
+            <span className="vm-list-kicker">On this phone</span>
+            <span className="vm-list-count">
+              {memos.length} {memos.length === 1 ? "recording" : "recordings"}
+            </span>
+          </div>
+          <div className="list-stack">
+            {memos.map((memo, idx) => (
+              <button
+                key={memo.id}
+                type="button"
+                className="vm-list-row"
+                onClick={() => {
+                  setSelectedMemo(memo);
+                  setActiveSegmentIdx(0);
+                }}
+              >
+                <span className="vm-list-wave-wrap">
+                  <MiniWave index={idx} />
+                </span>
+                <span className="vm-list-main">
+                  <span className="list-card-top">
+                    <span className="vm-row-title">{memo.title}</span>
+                    <span className="vm-row-dur">{memo.duration}</span>
+                  </span>
+                  <span className="vm-row-sub">{memo.recordedAt}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
     </div>
   );
 }
