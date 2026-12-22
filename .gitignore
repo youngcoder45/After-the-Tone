@@ -22,3 +22,4 @@ pnpm-debug.log*
 # After every significant change in this repo, commit the work (see AGENTS.md).
 # TypeScript build info
 tsconfig.tsbuildinfo
+graphify-out/
