@@ -20,12 +20,14 @@ export interface PinPosition {
 
 export interface LevelProgress {
   phase: GamePhase;
+  phoneUnlocked: boolean;
+  pinAttempts: number;
   discoveredEvidence: string[];
   pinConnections: PinConnection[];
   pinPositions: Record<string, PinPosition>;
   endingChoice: EndingChoice;
   elapsedSeconds: number;
-  appsOpenedCount: number;
+  openedApps: string[];
   hintsUsedCount: number;
   completed: boolean;
   scratchpad: string;
@@ -42,12 +44,14 @@ export const STORAGE_KEY = "after-the-tone-pinboard-v3";
 export function createEmptyLevelProgress(): LevelProgress {
   return {
     phase: "intro",
+    phoneUnlocked: false,
+    pinAttempts: 0,
     discoveredEvidence: [],
     pinConnections: [],
     pinPositions: {},
     endingChoice: null,
     elapsedSeconds: 0,
-    appsOpenedCount: 0,
+    openedApps: [],
     hintsUsedCount: 0,
     completed: false,
     scratchpad: "",
@@ -157,7 +161,9 @@ export function loadSavedState(): {
       : 1;
 
     const sanitizeLevel = (lvl: LevelNumber): LevelProgress => {
-      const rawLvl = parsed.levels?.[lvl];
+      const rawLvl = parsed.levels?.[lvl] as
+        | (Partial<LevelProgress> & { appsOpenedCount?: unknown })
+        | undefined;
       if (!rawLvl) return createEmptyLevelProgress();
 
       const validPhase: GamePhase =
@@ -204,8 +210,36 @@ export function loadSavedState(): {
       const safePhase: GamePhase =
         validPhase === "ending" && !validChoice ? "phone" : validPhase;
 
+      // Older saves had no lock screen. Any case past the intro was already
+      // unlocked, so keep those players moving instead of locking them out.
+      const legacyUnlocked = validPhase !== "intro";
+      const phoneUnlocked =
+        safePhase === "review" || safePhase === "ending"
+          ? true
+          : typeof rawLvl.phoneUnlocked === "boolean"
+          ? rawLvl.phoneUnlocked
+          : legacyUnlocked;
+
+      const allowedApps = LEVELS[lvl].apps;
+      const validOpenedApps = Array.isArray(rawLvl.openedApps)
+        ? Array.from(
+            new Set(
+              rawLvl.openedApps.filter(
+                (id): id is string =>
+                  typeof id === "string" &&
+                  (allowedApps as readonly string[]).includes(id)
+              )
+            )
+          )
+        : [];
+
       return {
         phase: safePhase,
+        phoneUnlocked,
+        pinAttempts:
+          typeof rawLvl.pinAttempts === "number" && rawLvl.pinAttempts >= 0
+            ? Math.floor(rawLvl.pinAttempts)
+            : 0,
         discoveredEvidence: validEvidence,
         pinConnections: validConnections,
         pinPositions: validPositions,
@@ -215,11 +249,7 @@ export function loadSavedState(): {
           rawLvl.elapsedSeconds >= 0
             ? rawLvl.elapsedSeconds
             : 0,
-        appsOpenedCount:
-          typeof rawLvl.appsOpenedCount === "number" &&
-          rawLvl.appsOpenedCount >= 0
-            ? rawLvl.appsOpenedCount
-            : 0,
+        openedApps: validOpenedApps,
         hintsUsedCount:
           typeof rawLvl.hintsUsedCount === "number" &&
           rawLvl.hintsUsedCount >= 0
