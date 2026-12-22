@@ -51,6 +51,16 @@ export function Pinboard({
 }: PinboardProps) {
   const boardRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dragRectCache = useRef<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const lastMoveEvent = useRef<{ cardId: string; x: number; y: number } | null>(
+    null
+  );
+  const lastMoveTime = useRef(0);
   const [pinAnchors, setPinAnchors] = useState<Record<string, BoardPoint>>({});
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -216,32 +226,61 @@ export function Pinboard({
   const handlePointerDown = (e: React.PointerEvent, cardId: string) => {
     if (toolMode === "marker") return;
     setDraggingId(cardId);
+    dragRectCache.current = null;
+    lastMoveEvent.current = null;
+    lastMoveTime.current = 0;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent, cardId: string) => {
     if (draggingId !== cardId || !boardRef.current) return;
-    const boardRect = boardRef.current.getBoundingClientRect();
-    if (boardRect.width === 0 || boardRect.height === 0) return;
+    // Cache the board rect once per drag so every move frame only needs
+    // one cheap property read instead of a full layout invalidation.
+    if (!dragRectCache.current) {
+      const rect = boardRef.current.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      dragRectCache.current = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    }
+    const board = dragRectCache.current;
     const cardEl = cardRefs.current[cardId];
     const cardWidthPct = cardEl
-      ? (cardEl.offsetWidth / boardRect.width) * 100
+      ? (cardEl.offsetWidth / board.width) * 100
       : 34;
     const cardHeightPct = cardEl
-      ? (cardEl.offsetHeight / boardRect.height) * 100
+      ? (cardEl.offsetHeight / board.height) * 100
       : 24;
     const rawX =
-      ((e.clientX - boardRect.left) / boardRect.width) * 100 - cardWidthPct / 2;
-    const rawY = ((e.clientY - boardRect.top) / boardRect.height) * 100 - 6;
+      ((e.clientX - board.left) / board.width) * 100 - cardWidthPct / 2;
+    const rawY = ((e.clientY - board.top) / board.height) * 100 - 6;
     const maxX = Math.max(2, 98 - cardWidthPct);
     const maxY = Math.max(4, 98 - cardHeightPct);
     const clampedX = Math.max(2, Math.min(maxX, rawX));
     const clampedY = Math.max(1, Math.min(maxY, rawY));
+    // Throttle position updates to ~30 fps so high-rate touch devices
+    // (60-120 Hz) do not queue up whole-tree re-renders mid-frame.
+    const now = performance.now();
+    if (now - lastMoveTime.current < 30) {
+      lastMoveEvent.current = { cardId, x: clampedX, y: clampedY };
+      return;
+    }
+    lastMoveTime.current = now;
+    lastMoveEvent.current = null;
     onUpdatePosition(cardId, { x: clampedX, y: clampedY });
   };
 
   const handlePointerUp = () => {
+    // Flush the last throttled move so the card lands where the finger did.
+    const pending = lastMoveEvent.current;
+    lastMoveEvent.current = null;
     setDraggingId(null);
+    if (pending) {
+      onUpdatePosition(pending.cardId, { x: pending.x, y: pending.y });
+    }
   };
 
   return (

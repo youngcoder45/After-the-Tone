@@ -52,7 +52,6 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [screen, setScreen] = useState<"home" | "game">("home");
   const stateRef = useRef(state);
-  const lastAutosaveBucketRef = useRef<string>("");
 
   useEffect(() => {
     const { state: loaded, storageAvailable: available } = loadSavedState();
@@ -62,6 +61,7 @@ export default function HomePage() {
     setHydrated(true);
   }, []);
 
+  // Ref only: no re-render, no re-running effects.
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
@@ -159,33 +159,45 @@ export default function HomePage() {
     return () => window.clearInterval(interval);
   }, [hydrated, screen, levelProgress.phase]);
 
-  // Periodic autosave without side effects inside the state updater. Saves
-  // at most once per five-second bucket per case so rapid re-renders do not
-  // rewrite localStorage repeatedly.
+  // Periodic autosave. A single interval that fires every 5 seconds; each
+  // tick compares the current 5-second bucket against the last one it saw and
+  // only writes to localStorage when the bucket changes. The effect itself
+  // depends on the active case, not on the ticking timer, so it is set up
+  // once per case instead of restarting every second.
+  const lastAutosaveBucketRef = useRef<string>("");
   useEffect(() => {
     if (!hydrated) return;
-    if (levelProgress.elapsedSeconds <= 0) return;
-    const bucket = `${activeLevel}:${Math.floor(
-      levelProgress.elapsedSeconds / 5
-    )}`;
-    if (lastAutosaveBucketRef.current === bucket) return;
-    lastAutosaveBucketRef.current = bucket;
-    const saved = saveGameState(state);
-    if (!saved) {
-      setStorageAvailable(false);
-    }
-  }, [
-    hydrated,
-    state,
-    activeLevel,
-    levelProgress.elapsedSeconds,
-  ]);
+    const interval = window.setInterval(() => {
+      const now = stateRef.current;
+      const lvl = now.currentLevel;
+      const progress = now.levels[lvl];
+      if (progress.elapsedSeconds <= 0) return;
+      const bucket = `${lvl}:${Math.floor(progress.elapsedSeconds / 5)}`;
+      if (lastAutosaveBucketRef.current === bucket) return;
+      lastAutosaveBucketRef.current = bucket;
+      const saved = saveGameState(now);
+      if (!saved) {
+        setStorageAvailable(false);
+      }
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [hydrated, activeLevel]);
 
   const persistState = (next: MultiLevelGameState) => {
+    stateRef.current = next;
     setState(next);
-    const saved = saveGameState(next);
-    if (!saved) {
-      setStorageAvailable(false);
+    // Flush to storage instantly only on transitions where losing the most
+    // recent state would actually matter (case switch, ending choice, reset,
+    // level start). Everything else is covered by the 5-second autosave.
+    const levelChanged = next.currentLevel !== state.currentLevel;
+    const phaseChanged =
+      next.levels[next.currentLevel].phase !==
+      state.levels[state.currentLevel].phase;
+    if (levelChanged || phaseChanged) {
+      const saved = saveGameState(next);
+      if (!saved) {
+        setStorageAvailable(false);
+      }
     }
   };
 

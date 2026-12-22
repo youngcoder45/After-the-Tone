@@ -1340,6 +1340,7 @@ body {
 
 .pinboard-strings-svg {
   filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.45));
+  will-change: transform;
 }
 
 .pinboard-empty-note {
@@ -1363,6 +1364,7 @@ body {
   border-radius: 2px;
   border: 1px solid rgba(0, 0, 0, 0.2);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.44);
+  will-change: transform;
 }
 
 .pinned-card.kind-index {
@@ -4436,11 +4438,11 @@ body {
 
 @media (max-width: 940px) {
   .home-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .home-desk-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .home-desk-card {
@@ -4448,26 +4450,42 @@ body {
   }
 
   .desk-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .newspaper-intake-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .intake-dossier {
-    max-width: 360px;
+    max-width: min(360px, 100%);
     transform: none;
   }
 
   .review-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Settings controls: stack below labels on narrow phones */
+  .home-setting-controls {
+    min-width: 0;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .home-setting-volume {
+    width: 100%;
+  }
+
+  .home-setting-range {
+    min-width: 0;
+    flex: 1 1 auto;
   }
 }
 
 @media (max-width: 760px) {
   .newspaper-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 
@@ -4490,7 +4508,7 @@ body {
   }
 
   .choice-group {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ending-letter-head {
@@ -4503,7 +4521,7 @@ body {
   }
 
   .ending-stats-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
@@ -4635,6 +4653,17 @@ body {
   .lock-clock-widget .home-clock-time {
     font-size: 2.8rem;
   }
+
+  /* Settings: stack the control column below the label on narrow phones */
+  .home-setting-controls {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .home-setting-range {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -4738,5 +4767,205 @@ body {
 
   .home-setting-volume {
     width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Mobile phone & workspace reflow
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 520px) {
+  /* Keep the desk panels from being painted with backdrop-blur on low-end
+     phones. The solid panel backgrounds already carry the look. */
+  .site-header,
+  .desk-command-bar,
+  .desk-review-bar,
+  .case-rail,
+  .pinboard-top-bar,
+  .hint-trigger-btn,
+  .hint-popover {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Performance: stop continuous backdrop animations on mobile so the
+     compositor is not repainting a full-bleed background every frame,
+     which is a common source of lag on low-end phones. */
+  .game-backdrop::before,
+  .game-backdrop::after,
+  .ambient-mote {
+    animation: none !important;
+  }
+  .ambient-dust {
+    display: none;
+  }
+
+  /* Phone: fill the viewport width on mobile (full-width scrollable layout). */
+  .phone-device {
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Case rail: horizontal strip above the workspace */
+  .case-rail {
+    flex-direction: row;
+    overflow-x: auto;
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    gap: 5px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .case-rail-title {
+    display: none;
+  }
+
+  .case-rail-btn {
+    flex: 1 0 56px;
+    min-width: 56px;
+    min-height: 44px;
+    padding: 5px 5px;
+    gap: 3px;
+  }
+
+  .rail-num {
+    font-size: 0.95rem;
+  }
+
+  .rail-status {
+    font-size: 0.5rem;
+  }
+
+  /* Pinboard: compact cork surface with touch-friendly cards */
+  .pinboard-surface {
+    flex: none;
+    height: 460px;
+    min-height: 0;
+    background-size: cover;
+  }
+
+  .pinned-card {
+    width: 46%;
+    max-width: none;
+    min-width: 132px;
+    padding: 18px 9px 9px;
+  }
+
+  .pinned-card-source {
+    font-size: 0.52rem;
+  }
+
+  .pinned-card-title {
+    font-size: 0.72rem;
+  }
+
+  .pinned-card-snippet {
+    font-size: 0.65rem;
+    -webkit-line-clamp: 4;
+  }
+
+  .connection-delete-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .connection-delete-dot {
+    width: 22px;
+    height: 22px;
+    font-size: 0.9rem;
+  }
+
+  /* Phone: fill the viewport width, no clipping */
+  .phone-device {
+    max-width: none;
+    border-radius: 28px;
+    padding: 7px;
+  }
+
+  .hw-btn {
+    display: none;
+  }
+
+  .phone-screen {
+    border-radius: 21px;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .phone-lock-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .lock-keypad {
+    width: 100%;
+    max-width: 240px;
+  }
+
+  .lock-passcode-panel {
+    overflow-y: auto;
+    min-height: 0;
+    padding: 8px 0;
+  }
+
+  .app-icon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+
+  .app-icon-squircle,
+  .app-icon-img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .app-icon-label {
+    font-size: 0.68rem;
+  }
+
+  .screen-body {
+    padding: 12px 10px 14px;
+  }
+
+  .home-wallpaper-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Review / ending stage */
+  .center-stage {
+    padding: 10px 0;
+  }
+
+  .story-card {
+    padding: 20px 14px 18px;
+    border-radius: 6px;
+  }
+
+  .ending-stats-row {
+    gap: 8px 14px;
+    font-size: 0.8rem;
+  }
+
+  .evidence-item {
+    padding: 9px 10px;
+  }
+
+  .choice-button {
+    min-height: 52px;
+    padding: 12px 14px;
+    border-radius: 8px;
+  }
+
+  /* Hint dock: bottom-left so it does not cover the review bar on phones */
+  .hint-dock {
+    left: 12px;
+    right: auto;
+    bottom: 12px;
+    align-items: flex-start;
   }
 }

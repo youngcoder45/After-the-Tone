@@ -32,6 +32,18 @@ Project rules and conventions for **After the Tone**.
 - Both endings (A and B) must remain restrained and balanced without labeling either as right or wrong.
 
 ## Version Control
-- This repo is a git repository. After making a significant change, commit the work with a clear, scoped commit message that describes what changed.
+- This repo is a git repository. After making a significant change(>100lines of code add/del), commit the work with a clear, scoped commit message that describes what changed.
 - Leave generated build output (`out/`) and caches (`.next/`) to the existing `.gitignore` rules; do not force-add ignored files.
 - Keep the hidden `.freebuff/project-id` file untouched and uncommitted.
+
+## Codebase Graph (graphify)
+- `graphify` (v0.9.132) is installed at `~/.local/bin/graphify` and indexes this project under `graphify-out/`.
+- After code changes that add/remove/rename components or modules, refresh the graph with:
+  `graphify update /home/aditya/Documents/github-1/60bigday/phone --force`
+  (no API cost, no LLM needed).
+- Useful read-only queries:
+  - `graphify explain "PageShell"` — plain-language explanation of a node and its neighbors
+  - `graphify path "A" "B"` — shortest path between two nodes in graph.json
+  - `graphify section "X"` — print the text of a Markdown section
+  - `graphify diagnose multigraph` — report same-endpoint edge collapse risk
+- The generated `graph.json`, `graph.html`, and `GRAPH_REPORT.md` live in `graphify-out/` and are gitignored build/cache output; do not commit them.
